@@ -4,6 +4,12 @@ packages:
   - "scripts"
   - "workers/*"
 # LiteSVM ships no Windows binary; tests run under WSL from the same node_modules.
+allowBuilds:
+  bigint-buffer: false
+  bufferutil: false
+  esbuild: true
+  utf-8-validate: false
+  workerd: true
 supportedArchitectures:
   os: [current, linux]
   cpu: [x64]
