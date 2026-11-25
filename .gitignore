@@ -1,0 +1,10 @@
+node_modules/
+.next/
+dist/
+target/
+target/deploy/*.json
+*-keypair.json
+.env*
+!.env.example
+*.log
+.DS_Store

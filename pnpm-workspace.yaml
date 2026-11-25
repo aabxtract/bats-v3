@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  - "scripts"
+# LiteSVM ships no Windows binary; tests run under WSL from the same node_modules.
+supportedArchitectures:
+  os: [current, linux]
+  cpu: [x64]
+  libc: [glibc]

@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: #07080a;
+  color: #e9ece6;
+}
+
+.card {
+  @apply rounded-2xl border border-white/10 bg-white/[0.03] p-5;
+}
+.input {
+  @apply w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-lg outline-none focus:border-lime-300/60;
+}
+.btn {
+  @apply w-full rounded-xl bg-lime-300 px-4 py-3 font-semibold text-black transition hover:bg-lime-200 disabled:cursor-not-allowed disabled:opacity-40;
+}
+.label {
+  @apply text-xs uppercase tracking-widest text-neutral-500;
+}

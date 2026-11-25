@@ -1,0 +1,17 @@
+{
+  "name": "@bats/keeper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "settle": "node settle.ts"
+  },
+  "dependencies": {
+    "@bats/launch": "workspace:*",
+    "@bats/sdk": "workspace:*",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",
+    "@solana/kit": "^8.6.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0"
+  }
+}

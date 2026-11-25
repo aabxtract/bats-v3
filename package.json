@@ -1,0 +1,13 @@
+{
+  "name": "bats",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "build:program": "wsl -d Ubuntu -- bash -lc \"cd programs/floor && CARGO_TARGET_DIR=~/bats-target cargo build-sbf --sbf-out-dir ~/bats-deploy && mkdir -p target/deploy && cp ~/bats-deploy/bats_floor.so target/deploy/\"",
+    "test:program": "wsl -d Ubuntu -- bash -lc \"cd programs/floor && CARGO_TARGET_DIR=~/bats-target cargo test\""
+  }
+}

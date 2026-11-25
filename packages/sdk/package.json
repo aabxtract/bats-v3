@@ -1,0 +1,24 @@
+{
+  "name": "@bats/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "wsl -d Ubuntu -- bash -lc \"~/.node24/bin/node --test test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@solana/kit": "^6.0.0 || ^7.0.0 || ^8.0.0"
+  },
+  "devDependencies": {
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.18.0",
+    "@solana-program/token-2022": "^0.20.1",
+    "@types/node": "^26.6.6",
+    "litesvm": "^1.6.2",
+    "typescript": "^7.0.2"
+  }
+}
