@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSelectedWalletAccount, useSignAndSendTransaction } from "@solana/react";
 import type { UiWalletAccount } from "@wallet-standard/react";
 import { getBase58Decoder } from "@solana/kit";
@@ -20,8 +21,9 @@ export function LaunchForm() {
 
 function Form({ account }: { account: UiWalletAccount }) {
   const signAndSend = useSignAndSendTransaction(account, CHAIN);
-  const [name, setName] = useState("");
-  const [symbol, setSymbol] = useState("");
+  const sp = useSearchParams();
+  const [name, setName] = useState((sp.get("name") ?? "").slice(0, 32));
+  const [symbol, setSymbol] = useState((sp.get("symbol") ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 10));
   const [image, setImage] = useState("");
   const [pct, setPct] = useState(50);
   const [custom, setCustom] = useState(false);

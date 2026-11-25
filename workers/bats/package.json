@@ -1,0 +1,20 @@
+{
+  "name": "@bats/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler d1 migrations apply bats-v3 --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261124.2",
+    "wrangler": "^4.168.0"
+  },
+  "dependencies": {
+    "@bats/bots": "workspace:*",
+    "@bats/db": "workspace:*",
+    "@bats/indexer": "workspace:*",
+    "@bats/keeper": "workspace:*",
+    "@bats/sdk": "workspace:*"
+  }
+}

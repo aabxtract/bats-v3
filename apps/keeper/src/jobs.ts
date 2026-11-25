@@ -28,7 +28,7 @@ export async function settleJob(c: Ctx) {
       const { blockhash, lastValidBlockHeight } = await c.conn.getLatestBlockhash("confirmed");
       const msg = new TransactionMessage({ payerKey: c.keeper.publicKey, recentBlockhash: blockhash, instructions: ixs.map(L.toLegacy) }).compileToV0Message();
       const sig = await sendV0(c, new VersionedTransaction(msg), lastValidBlockHeight);
-      D.addLedger(c.db, { job: "settle", mint: view.mint, creator: view.vault.creator, paid: loan.principal, burned: loan.collateral, sig, note: `borrower ${loan.borrower}` });
+      await D.addLedger(c.db, { job: "settle", mint: view.mint, creator: view.vault.creator, paid: loan.principal, burned: loan.collateral, sig, note: `borrower ${loan.borrower}` });
       c.log(`settled ${loan.borrower} on ${view.mint}: burned ${loan.collateral}`);
     } catch (e) {
       c.log(`settle failed for ${loan.borrower} on ${loan.vault}: ${why(e)}`);
@@ -55,7 +55,7 @@ export async function routeJob(c: Ctx) {
       const r = await L.buildFeeRouteTransaction(c.conn, c.keeper.publicKey, pool, mint, v.floorBps);
       if (!r) continue;
       const sig = await sendV0(c, r.tx, r.lastValidBlockHeight);
-      D.addLedger(c.db, { job: "route", mint: v.mint, creator: v.creator, fee: r.fee, toFloor: r.toFloor, creatorHeld: r.toCreator, sig });
+      await D.addLedger(c.db, { job: "route", mint: v.mint, creator: v.creator, fee: r.fee, toFloor: r.toFloor, creatorHeld: r.toCreator, sig });
       c.log(`routed ${v.mint}: fee ${r.fee}, floor +${r.toFloor}, creator held ${r.toCreator}`);
       routed++;
     } catch (e) {
@@ -75,7 +75,7 @@ async function routeGraduated(c: Ctx, v: B.VaultState, mint: PublicKey) {
     if (!fwd) continue;
     // The keeper holds the claimed fees only between these two transactions; both signatures are recorded.
     const sig = await sendV0(c, fwd.tx, fwd.lastValidBlockHeight);
-    D.addLedger(c.db, {
+    await D.addLedger(c.db, {
       job: "route_graduated", mint: v.mint, creator: v.creator, fee: got.sol, toFloor: fwd.toFloor, creatorHeld: fwd.toCreator,
       burned: fwd.burned, sig, note: `claim ${claimSig}`,
     });
@@ -88,7 +88,7 @@ async function routeGraduated(c: Ctx, v: B.VaultState, mint: PublicKey) {
 // ---------- payouts: creator share held by the fee router -> creator wallet ----------
 export async function payoutJob(c: Ctx, minLamports: bigint, reserveLamports: bigint) {
   let paid = 0;
-  for (const { creator, owed } of D.creatorBalances(c.db)) {
+  for (const { creator, owed } of await D.creatorBalances(c.db)) {
     if (owed < minLamports) continue;
     const balance = BigInt(await c.conn.getBalance(c.keeper.publicKey, "confirmed"));
     if (balance - owed < reserveLamports) {
@@ -98,7 +98,7 @@ export async function payoutJob(c: Ctx, minLamports: bigint, reserveLamports: bi
     try {
       const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: c.keeper.publicKey, toPubkey: new PublicKey(creator), lamports: owed }));
       const sig = await sendLegacy(c, tx);
-      D.addLedger(c.db, { job: "payout", creator, paid: owed, sig });
+      await D.addLedger(c.db, { job: "payout", creator, paid: owed, sig });
       c.log(`paid ${creator} ${owed} lamports`);
       paid++;
     } catch (e) {

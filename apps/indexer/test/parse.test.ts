@@ -32,16 +32,16 @@ test("parses every user-facing instruction from the SDK builders", async () => {
   assert.equal(parseFloorIx({ programId: B.TOKEN_PROGRAM, accounts: [], data: new Uint8Array([3]) }), null);
 });
 
-test("db: ledger balances and cursor", () => {
-  const db = D.openDb(":memory:");
-  D.setCursor(db, "sigA", 10);
-  D.setCursor(db, "sigB", 11);
-  assert.deepEqual({ ...D.getCursor(db) }, { sig: "sigB", slot: 11 });
-  D.addLedger(db, { job: "route", mint: "m", creator: "c", fee: 100n, toFloor: 50n, creatorHeld: 50n, sig: "s1" });
-  D.addLedger(db, { job: "route", mint: "m", creator: "c", fee: 100n, toFloor: 50n, creatorHeld: 50n, sig: "s1" }); // duplicate sig ignored
-  D.addLedger(db, { job: "route_graduated", mint: "m", creator: "c", creatorHeld: 30n, sig: "s2" });
-  D.addLedger(db, { job: "payout", creator: "c", paid: 60n, sig: "s3" });
-  assert.equal(D.creatorBalance(db, "c"), 20n);
-  assert.equal(D.creatorBalance(db, "nobody"), 0n);
+test("db: ledger balances and cursor", async () => {
+  const db = await D.openSqlite(":memory:");
+  await D.setCursor(db, "sigA", 10);
+  await D.setCursor(db, "sigB", 11);
+  assert.deepEqual({ ...(await D.getCursor(db)) }, { sig: "sigB", slot: 11 });
+  await D.addLedger(db, { job: "route", mint: "m", creator: "c", fee: 100n, toFloor: 50n, creatorHeld: 50n, sig: "s1" });
+  await D.addLedger(db, { job: "route", mint: "m", creator: "c", fee: 100n, toFloor: 50n, creatorHeld: 50n, sig: "s1" }); // duplicate sig ignored
+  await D.addLedger(db, { job: "route_graduated", mint: "m", creator: "c", creatorHeld: 30n, sig: "s2" });
+  await D.addLedger(db, { job: "payout", creator: "c", paid: 60n, sig: "s3" });
+  assert.equal(await D.creatorBalance(db, "c"), 20n);
+  assert.equal(await D.creatorBalance(db, "nobody"), 0n);
 });
 

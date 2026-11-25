@@ -1,0 +1,23 @@
+{
+  // BATS v3 indexer + keeper + Telegram bot (devnet).
+  // Secrets (wrangler secret put): RPC_URL, KEEPER_KEY, HELIUS_WEBHOOK_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bats-v3",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bats-v3", "database_id": "1d1f14b4-014d-41bf-afda-d57991a7a3a0", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    // launchpad config + the devnet test curve used for the graduation test
+    "DBC_CONFIG": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs,D9A9hP22UbQTFzUgqAdANvSmiNZBHivnzuB8uMSxiBXC",
+    "INDEX_BATCH": "20",
+    "PAYOUT_MIN_SOL": "0.01",
+    "PAYOUT_RESERVE_SOL": "0.05",
+    // Public web app URL for bot links. Placeholder until apps/web is hosted.
+    "SITE_URL": "http://localhost:3000"
+  },
+  "observability": { "enabled": true }
+}

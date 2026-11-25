@@ -1,14 +1,15 @@
-// BATS keeper: one process, three schedules.
+// BATS keeper, local Node host (production runs these jobs as cron triggers in workers/bats).
 //   RPC_URL  KEEPER_KEY (base58; also the DBC feeClaimer)  DBC_CONFIG  DB_PATH (shared with the indexer)
 //   node apps/keeper/src/main.ts                 run forever
 //   node apps/keeper/src/main.ts --once [job]    one pass: settle | route | payout | all (default)
 // Schedules: settle every 10 min, route every 15 min, payouts hourly.
 // Payouts: creators are paid once their held share reaches PAYOUT_MIN_SOL (default 0.01), never dipping
 // the keeper below PAYOUT_RESERVE_SOL (default 0.05) so it can keep paying transaction fees.
-import { makeCtx } from "./ctx.ts";
+import * as D from "@bats/db";
+import { makeCtx, requireEnv } from "./ctx.ts";
 import { payoutJob, routeJob, settleJob } from "./jobs.ts";
 
-const c = makeCtx();
+const c = makeCtx(process.env, await D.openSqlite(requireEnv("DB_PATH")));
 const sol = (name: string, dflt: number) => BigInt(Math.round(Number(process.env[name] ?? dflt) * 1e9));
 const PAYOUT_MIN = sol("PAYOUT_MIN_SOL", 0.01);
 const PAYOUT_RESERVE = sol("PAYOUT_RESERVE_SOL", 0.05);

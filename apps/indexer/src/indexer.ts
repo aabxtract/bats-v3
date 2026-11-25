@@ -1,104 +1,146 @@
 // Catch-up indexer for the floor program. Every run: fetch every program signature newer than the cursor,
 // process them oldest first, then refresh the touched vaults and loans from chain and snapshot each floor.
 // Webhooks only trigger a run, so late, repeated or missing webhook calls can't break ordering.
+// Runtime-neutral (kit + fetch): runs in the Cloudflare Worker and in Node.
 import bs58 from "bs58";
-import { Connection, PublicKey, type ConfirmedSignatureInfo, type VersionedTransactionResponse } from "@solana/web3.js";
-import { address, createSolanaRpc, type Address } from "@solana/kit";
+import { address, createSolanaRpc, signature, type Address } from "@solana/kit";
 import * as B from "@bats/sdk";
 import * as D from "@bats/db";
 import { parseFloorIx, type RawIx } from "./parse.ts";
 
+type Rpc = ReturnType<typeof createSolanaRpc>;
 const PAGE = 1000;
 
-/** Signatures newer than `until`, oldest first. */
-async function newSignatures(conn: Connection, until: string | undefined): Promise<ConfirmedSignatureInfo[]> {
-  const out: ConfirmedSignatureInfo[] = [];
+/** Signatures newer than `until`, oldest first, capped at `max` per run (the rest come next run). */
+async function newSignatures(rpc: Rpc, until: string | undefined, max: number) {
+  const out: { signature: string; slot: bigint }[] = [];
   let before: string | undefined;
   for (;;) {
-    const page = await conn.getSignaturesForAddress(new PublicKey(B.FLOOR_PROGRAM), { until, before, limit: PAGE }, "confirmed");
-    out.push(...page);
+    const page = await rpc
+      .getSignaturesForAddress(B.FLOOR_PROGRAM, {
+        limit: PAGE, commitment: "confirmed",
+        ...(until ? { until: signature(until) } : {}), ...(before ? { before: signature(before) } : {}),
+      })
+      .send();
+    out.push(...page.map((p) => ({ signature: p.signature as string, slot: p.slot })));
     if (page.length < PAGE) break;
     before = page[page.length - 1].signature;
   }
-  return out.reverse();
+  return out.reverse().slice(0, max);
+}
+
+interface JsonTx {
+  slot: bigint; blockTime: bigint | null;
+  meta: { err: unknown; loadedAddresses?: { writable: string[]; readonly: string[] }; innerInstructions?: { index: number; instructions: { programIdIndex: number; accounts: number[]; data: string }[] }[] } | null;
+  transaction: { message: { accountKeys: string[]; instructions: { programIdIndex: number; accounts: number[]; data: string }[] } };
 }
 
 /** Every floor-program instruction in a transaction, top level and CPI, in execution order. */
-export function floorInstructions(tx: VersionedTransactionResponse): RawIx[] {
-  const keys = tx.transaction.message.getAccountKeys({ accountKeysFromLookups: tx.meta?.loadedAddresses ?? undefined });
-  const k = (i: number) => keys.get(i)!.toBase58();
-  const out: RawIx[] = [];
+export function floorInstructions(tx: JsonTx): RawIx[] {
+  const keys = [
+    ...tx.transaction.message.accountKeys,
+    ...(tx.meta?.loadedAddresses?.writable ?? []), ...(tx.meta?.loadedAddresses?.readonly ?? []),
+  ];
+  const conv = (ix: { programIdIndex: number; accounts: number[]; data: string }): RawIx => ({
+    programId: keys[ix.programIdIndex], accounts: ix.accounts.map((i) => keys[i]), data: bs58.decode(ix.data),
+  });
   const inner = new Map((tx.meta?.innerInstructions ?? []).map((g) => [g.index, g.instructions]));
-  tx.transaction.message.compiledInstructions.forEach((ix, i) => {
-    out.push({ programId: k(ix.programIdIndex), accounts: ix.accountKeyIndexes.map(k), data: ix.data });
-    for (const c of inner.get(i) ?? []) out.push({ programId: k(c.programIdIndex), accounts: c.accounts.map(k), data: bs58.decode(c.data) });
+  const out: RawIx[] = [];
+  tx.transaction.message.instructions.forEach((ix, i) => {
+    out.push(conv(ix));
+    for (const c of inner.get(i) ?? []) out.push(conv(c));
   });
   return out.filter((x) => x.programId === B.FLOOR_PROGRAM);
 }
 
-export interface RunResult { transactions: number; events: number; vaults: number }
-
-let running: Promise<RunResult> | null = null;
-/** One catch-up pass. Concurrent callers share the pass in flight. */
-export function catchUp(conn: Connection, db: D.Db): Promise<RunResult> {
-  running ??= doCatchUp(conn, db).finally(() => { running = null; });
-  return running;
+/** Name/symbol via the DAS getAsset method (Helius RPC). Empty on RPCs without DAS. */
+async function tokenMetadata(rpcUrl: string, mint: string): Promise<{ name: string | null; symbol: string | null }> {
+  try {
+    const r = await fetch(rpcUrl, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAsset", params: { id: mint } }),
+    });
+    const j = (await r.json()) as { result?: { content?: { metadata?: { name?: string; symbol?: string } } } };
+    const md = j.result?.content?.metadata;
+    return { name: md?.name?.trim() || null, symbol: md?.symbol?.trim() || null };
+  } catch {
+    return { name: null, symbol: null };
+  }
 }
 
-async function doCatchUp(conn: Connection, db: D.Db): Promise<RunResult> {
-  const fetcher = B.rpcFetcher(createSolanaRpc(conn.rpcEndpoint));
-  const sigs = await newSignatures(conn, D.getCursor(db)?.sig);
+export interface RunResult { transactions: number; events: number; vaults: number; more: boolean }
+
+/** One catch-up pass (at most `max` transactions; the cursor keeps the rest for the next pass). */
+export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunResult> {
+  const rpc = createSolanaRpc(rpcUrl);
+  const fetcher = B.rpcFetcher(rpc);
+  const sigs = await newSignatures(rpc, (await D.getCursor(db))?.sig, max + 1);
+  const more = sigs.length > max;
+  const batch = sigs.slice(0, max);
   let events = 0;
-  const touched = new Map<string, { slot: number; blockTime: number | null }>(); // mint -> last tx
-  const loansTouched = new Map<string, string>(); // `${mint} ${borrower}`
+  const touched = new Map<string, { slot: number; blockTime: number | null }>();
+  const loansTouched = new Set<string>();
 
   const mintOfVault = async (vault: string): Promise<string | null> => {
-    const known = D.vaultMintByAddress(db, vault);
+    const known = await D.vaultMintByAddress(db, vault);
     if (known) return known;
     const [acc] = await fetcher([address(vault)]);
     return acc && acc.owner === B.FLOOR_PROGRAM && acc.data.length === B.VAULT_LEN ? B.decodeVault(acc.data).mint : null;
   };
 
-  for (const s of sigs) {
-    const tx = await conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
-    if (!tx) throw new Error(`transaction ${s.signature} not available yet`); // retry next run; cursor not advanced
+  for (const s of batch) {
+    const tx = (await rpc
+      .getTransaction(signature(s.signature), { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "confirmed" })
+      .send()) as unknown as JsonTx | null;
+    if (!tx) throw new Error(`transaction ${s.signature} not available yet`); // retried next pass; cursor not advanced
     const ok = !tx.meta?.err;
+    const slot = Number(tx.slot), blockTime = tx.blockTime === null ? null : Number(tx.blockTime);
     let ixIndex = 0;
     for (const raw of floorInstructions(tx)) {
       const e = parseFloorIx(raw);
       if (!e) continue;
       const mint = e.mint ?? (e.vault ? await mintOfVault(e.vault) : null);
-      D.insertEvent(db, {
-        sig: s.signature, ix: ixIndex++, slot: tx.slot, blockTime: tx.blockTime ?? null, kind: e.kind, mint,
+      await D.insertEvent(db, {
+        sig: s.signature, ix: ixIndex++, slot, blockTime, kind: e.kind, mint,
         wallet: e.wallet, amount: e.amount?.toString() ?? null, termSecs: e.termSecs, ok,
       });
       events++;
       if (ok && mint) {
-        touched.set(mint, { slot: tx.slot, blockTime: tx.blockTime ?? null });
-        if (["borrow", "repay", "extend", "settle"].includes(e.kind) && e.wallet) loansTouched.set(`${mint} ${e.wallet}`, mint);
+        touched.set(mint, { slot, blockTime });
+        if (["borrow", "repay", "extend", "settle"].includes(e.kind) && e.wallet) loansTouched.add(`${mint} ${e.wallet}`);
       }
     }
-    D.setCursor(db, s.signature, tx.slot);
+    await D.setCursor(db, s.signature, slot);
   }
 
-  // Refresh state from chain for everything touched.
   for (const [mint, at] of touched) {
     const v = await B.loadVault(fetcher, mint as Address);
     if (!v) continue;
-    D.upsertVault(db, {
+    const fpt = B.floorPerToken(v);
+    await D.upsertVault(db, {
       mint, vault: v.vaultAddress, tokenProgram: v.vault.tokenProgram, creator: v.vault.creator, floorBps: v.vault.floorBps,
       backing: v.floor.backing.toString(), liquid: v.floor.liquid.toString(), debt: v.vault.debt.toString(),
-      supply: v.floor.supply.toString(), decimals: v.mintInfo.decimals, floorPerToken: B.floorPerToken(v),
+      supply: v.floor.supply.toString(), decimals: v.mintInfo.decimals, floorPerToken: fpt,
       createdAt: Number(v.vault.createdAt), updatedSlot: at.slot,
     });
-    D.addFloorSnapshot(db, { mint, slot: at.slot, blockTime: at.blockTime, backing: v.floor.backing.toString(), supply: v.floor.supply.toString(), floorPerToken: B.floorPerToken(v) });
+    const meta = await D.vaultMeta(db, mint);
+    if (!meta?.symbol) {
+      const m = await tokenMetadata(rpcUrl, mint);
+      if (m.symbol || m.name) await D.setVaultMeta(db, mint, m.name, m.symbol);
+    }
+    await D.addFloorSnapshot(db, { mint, slot: at.slot, blockTime: at.blockTime, backing: v.floor.backing.toString(), supply: v.floor.supply.toString(), floorPerToken: fpt });
   }
-  for (const key of loansTouched.keys()) {
+  for (const key of loansTouched) {
     const [mint, borrower] = key.split(" ");
     const vault = await B.vaultPda(mint as Address);
     const loan = await B.loadLoan(fetcher, mint as Address, borrower as Address);
-    if (loan) D.upsertLoan(db, { vault, borrower, mint, collateral: loan.collateral.toString(), principal: loan.principal.toString(), expiresAt: Number(loan.expiresAt) });
-    else D.deleteLoan(db, vault, borrower);
+    if (loan) await D.upsertLoan(db, { vault, borrower, mint, collateral: loan.collateral.toString(), principal: loan.principal.toString(), expiresAt: Number(loan.expiresAt) });
+    else await D.deleteLoan(db, vault, borrower);
   }
-  return { transactions: sigs.length, events, vaults: touched.size };
+  // Backfill names/symbols for a few older vaults per pass (bots resolve tickers with these).
+  for (const { mint } of await D.vaultsMissingMeta(db)) {
+    const m = await tokenMetadata(rpcUrl, mint);
+    await D.setVaultMeta(db, mint, m.name ?? "", m.symbol); // "" marks "looked up, none found"
+  }
+  return { transactions: batch.length, events, vaults: touched.size, more };
 }

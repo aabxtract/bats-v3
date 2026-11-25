@@ -1,5 +1,6 @@
 "use client";
 import { use, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { address, isAddress, type Address } from "@solana/kit";
 import { useSelectedWalletAccount } from "@solana/react";
 import type { UiWalletAccount } from "@wallet-standard/react";
@@ -130,7 +131,9 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
   const floorPerToken = B.floorPerToken(v);
   const ratio = s.priceUsd && s.solUsd ? (floorPerToken * s.solUsd) / s.priceUsd : undefined;
   const maxLoan = B.maxNewPrincipal(v.floor.backing, v.vault.debt, v.floor.liquid);
-  const [tab, setTab] = useState<Tab>("back");
+  const sp = useSearchParams();
+  const want = sp.get("action");
+  const [tab, setTab] = useState<Tab>(want === "redeem" || want === "borrow" ? want : "back");
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
@@ -255,7 +258,8 @@ function useTokenBalance(v: B.VaultView, owner: string, nonce: unknown) {
 }
 
 function BackForm({ v, account, reload }: { v: B.VaultView; account: UiWalletAccount; reload: () => Promise<void> }) {
-  const [amt, setAmt] = useState("");
+  const prefill = useSearchParams().get("amount");
+  const [amt, setAmt] = useState(prefill && /^\d*\.?\d+$/.test(prefill) ? prefill : "");
   const lamports = parseUnits(amt, 9);
   const newFloor = v.floor.supply > 0n ? (Number(v.floor.backing + lamports) / Number(v.floor.supply)) * 10 ** v.mintInfo.decimals / 1e9 : 0;
   return (

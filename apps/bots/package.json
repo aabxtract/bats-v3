@@ -1,0 +1,14 @@
+{
+  "name": "@bats/bots",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./telegram": "./src/telegram.ts"
+  },
+  "scripts": {
+    "test": "node --no-warnings --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@bats/db": "workspace:*"
+  }
+}

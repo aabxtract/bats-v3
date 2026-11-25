@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { LaunchForm } from "@/components/LaunchForm";
 
 export default function LaunchPage() {
@@ -16,7 +17,9 @@ export default function LaunchPage() {
           <li>• The floor share is recorded on-chain and can&apos;t be changed later</li>
         </ul>
       </div>
-      <LaunchForm />
+      <Suspense fallback={<div className="card text-neutral-500">Loading…</div>}>
+        <LaunchForm />
+      </Suspense>
     </div>
   );
 }

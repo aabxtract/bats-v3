@@ -5,8 +5,9 @@ import { createSolanaRpc } from "@solana/kit";
 import * as B from "@bats/sdk";
 import * as D from "@bats/db";
 
-export function requireEnv(name: string): string {
-  const value = process.env[name];
+export type Env = Record<string, string | undefined>;
+export function requireEnv(name: string, env: Env = process.env): string {
+  const value = env[name];
   if (!value) throw new Error(`Missing required env var: ${name}`);
   return value;
 }
@@ -22,16 +23,17 @@ export interface Ctx {
   log: (msg: string) => void;
 }
 
-export function makeCtx(): Ctx {
-  const url = requireEnv("RPC_URL");
+/** Build the keeper context from an env (process.env in Node, Worker bindings on Cloudflare) and a DB. */
+export function makeCtx(env: Env, db: D.Db): Ctx {
+  const url = requireEnv("RPC_URL", env);
   const rpc = createSolanaRpc(url);
   return {
     conn: new Connection(url, "confirmed"),
     rpc,
     fetcher: B.rpcFetcher(rpc),
-    keeper: Keypair.fromSecretKey(bs58.decode(requireEnv("KEEPER_KEY"))),
-    db: D.openDb(requireEnv("DB_PATH")),
-    dbcConfigs: requireEnv("DBC_CONFIG").split(",").map((s) => new PublicKey(s.trim())),
+    keeper: Keypair.fromSecretKey(bs58.decode(requireEnv("KEEPER_KEY", env))),
+    db,
+    dbcConfigs: requireEnv("DBC_CONFIG", env).split(",").map((s) => new PublicKey(s.trim())),
     log: (m) => console.log(`${new Date().toISOString()} ${m}`),
   };
 }
