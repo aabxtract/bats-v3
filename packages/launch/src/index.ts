@@ -14,9 +14,10 @@ import {
   TokenAuthorityOption, TokenDecimal, TokenType, buildCurveWithMarketCap, deriveDbcPoolAddress,
   type ConfigParameters,
 } from "@meteora-ag/dynamic-bonding-curve-sdk";
-import { NATIVE_MINT } from "@solana/spl-token";
+import { NATIVE_MINT, createAssociatedTokenAccountIdempotentInstruction, createBurnCheckedInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { CpAmm } from "@meteora-ag/cp-amm-sdk";
 import {
-  ComputeBudgetProgram, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction,
+  ComputeBudgetProgram, PublicKey, Transaction, TransactionInstruction, TransactionMessage, VersionedTransaction,
   type Connection, type Keypair,
 } from "@solana/web3.js";
 import { address, type Instruction } from "@solana/kit";
@@ -162,4 +163,70 @@ export async function buildFeeRouteTransaction(conn: Connection, keeper: PublicK
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
   const msg = new TransactionMessage({ payerKey: keeper, recentBlockhash: blockhash, instructions: [...claim.instructions, ...deposit] }).compileToV0Message();
   return { tx: new VersionedTransaction(msg), lastValidBlockHeight, fee, toFloor, toCreator: fee - toFloor };
+}
+
+// ---------- After graduation (pool migrated to Meteora DAMM v2) ----------
+// The keeper owns the permanently locked LP position (partnerPermanentLockedLiquidityPercentage = 100), which
+// earns fees in both tokens. Step 1 claims them to the keeper; the exact amounts come from that transaction's own
+// balance changes. Step 2 deposits the floor share of the SOL into the vault and burns the token-side fees
+// (burning lowers supply, so it raises the floor too). The creator's SOL share is held like curve fees.
+
+/** True once the DBC pool has migrated. */
+export async function isGraduated(conn: Connection, pool: PublicKey): Promise<boolean> {
+  const s = await dbcClient(conn).state.getPool(pool);
+  return !!s && Number((s as any).isMigrated ?? (s as any).poolState?.isMigrated ?? 0) !== 0;
+}
+
+export async function keeperPositions(conn: Connection, keeper: PublicKey, mint: PublicKey) {
+  const amm = new CpAmm(conn);
+  const out = [];
+  for (const p of await amm.getPositionsByUser(keeper)) {
+    const pool = await amm.fetchPoolState(p.positionState.pool);
+    if (pool.tokenAMint.equals(mint) || pool.tokenBMint.equals(mint)) out.push({ ...p, poolAddress: p.positionState.pool, pool });
+  }
+  return out;
+}
+
+/** Step 1 for each keeper position on this mint: a legacy tx claiming LP fees to the keeper. */
+export async function buildGraduatedClaims(conn: Connection, keeper: PublicKey, mint: PublicKey): Promise<Transaction[]> {
+  const amm = new CpAmm(conn);
+  const owner = async (m: PublicKey) => (await conn.getAccountInfo(m))!.owner;
+  const txs: Transaction[] = [];
+  for (const pos of await keeperPositions(conn, keeper, mint)) {
+    const p = pos.pool;
+    const tx = await amm.claimPositionFee2({
+      owner: keeper, receiver: keeper, pool: pos.poolAddress, position: pos.position, positionNftAccount: pos.positionNftAccount,
+      tokenAMint: p.tokenAMint, tokenBMint: p.tokenBMint, tokenAVault: p.tokenAVault, tokenBVault: p.tokenBVault,
+      tokenAProgram: await owner(p.tokenAMint), tokenBProgram: await owner(p.tokenBMint),
+    });
+    // Make sure the keeper's token account exists so the claim can't fail on it.
+    tx.instructions.unshift(createAssociatedTokenAccountIdempotentInstruction(keeper, getAssociatedTokenAddressSync(mint, keeper), keeper, mint));
+    txs.push(tx);
+  }
+  return txs;
+}
+
+/** Exact fees a confirmed claim transaction paid the keeper: SOL (net of the network fee) and base tokens. */
+export async function claimedAmounts(conn: Connection, sig: string, keeper: PublicKey, mint: PublicKey) {
+  const t = await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0, commitment: "confirmed" });
+  const meta = t?.meta;
+  if (!t || !meta) throw new Error(`claim ${sig} not found`);
+  const keys = t.transaction.message.getAccountKeys({ accountKeysFromLookups: meta.loadedAddresses ?? undefined });
+  const i = keys.staticAccountKeys.findIndex((k) => k.equals(keeper));
+  const sol = BigInt(meta.postBalances[i] - meta.preBalances[i] + (i === 0 ? meta.fee : 0));
+  const bal = (list: typeof meta.postTokenBalances) =>
+    BigInt(list?.find((b) => b.mint === mint.toBase58() && b.owner === keeper.toBase58())?.uiTokenAmount.amount ?? "0");
+  return { sol: sol > 0n ? sol : 0n, tokens: bal(meta.postTokenBalances) - bal(meta.preTokenBalances) };
+}
+
+/** Step 2: floor share of SOL into the vault (deposit) + burn token fees, one v0 tx. Null if nothing to do. */
+export async function buildGraduatedForward(conn: Connection, keeper: PublicKey, mint: PublicKey, floorBps: number, sol: bigint, tokens: bigint) {
+  const toFloor = (sol * BigInt(floorBps)) / 10_000n;
+  const ixs: TransactionInstruction[] = [];
+  if (toFloor > 0n) ixs.push(...(await B.backIxs({ depositor: address(keeper.toBase58()), mint: address(mint.toBase58()), lamports: toFloor })).map(toLegacy));
+  if (tokens > 0n) ixs.push(createBurnCheckedInstruction(getAssociatedTokenAddressSync(mint, keeper), mint, keeper, tokens, TOKEN_DECIMALS));
+  if (!ixs.length) return null;
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+  const msg = new TransactionMessage({ payerKey: keeper, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message();
+  return { tx: new VersionedTransaction(msg), lastValidBlockHeight, toFloor, toCreator: sol - toFloor, burned: tokens };
 }

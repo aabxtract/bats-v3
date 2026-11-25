@@ -7,9 +7,10 @@
 | CLI | `scripts/bats.ts` | Every instruction + `test-mint` + `show` |
 | Launchpad (Meteora DBC 1.5.13) | `packages/launch`, `scripts/launchpad.ts` | Devnet config `D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs`. One-tx launch (pool + vault + escrow, 891 bytes) |
 | Web app (Next.js 16) | `apps/web` | `/`, `/t/[mint]` (attach, back, redeem, borrow, repay, extend), `/launch` (+ `POST /api/launch`, `/api/metadata`), `/creator`, `/ledger` |
-| Keeper: settle | `apps/keeper/settle.ts` | Works; run every 10 min |
-| Keeper: fee routing | `apps/keeper/fees.ts` | Works: claims DBC partner fees and deposits the floor share in one tx; appends to `ledger.jsonl` |
-| Creator claims (hSOL) · DAMM v2 fees after graduation · indexer · bots · privacy | — | Not built yet (port from the v1 repo: `services/keeper/src/graduated.ts`, `services/bots`, `workers/ingest`) |
+| Indexer | `apps/indexer` | Catch-up indexer for the floor program (cursor-based, Helius webhook as a nudge) into SQLite; read API: `/vaults`, `/vaults/:mint` (history, loans, events), `/events`, `/ledger`, `/creators/:wallet` |
+| DB | `packages/db` | One SQLite file (`node:sqlite`) shared by indexer + keeper: events, vaults, loans, floor_history, ledger |
+| Keeper | `apps/keeper` | One runner: settle (10 min), route curve fees + DAMM v2 LP fees after graduation (15 min), creator payouts (hourly). Every action goes to the ledger |
+| Not built yet | — | hSOL staking of held creator share (mainnet-only stake pool), Telegram/X bots, private loans, mainnet |
 
 ## Devnet launchpad, verified (program `DX4B…qe2`)
 
@@ -19,6 +20,21 @@
 - **Borrow and repay** against a launched token were verified on the previous program build. The loan code didn't change.
 
 Devnet keys live in WSL `~/bats-keys/`: `bats_floor_v2-keypair.json` (program) and `launch-authority.json` (`HHuCCYyGEBX9iSVf3ApaqToigpybwrUdSJtjuau1RFt1`). The web server reads `LAUNCH_AUTHORITY_KEY` from `apps/web/.env.local`, which is gitignored.
+
+## Indexer + keeper, verified on devnet
+
+- **Indexer:** backfilled the whole program (5 txs, 4 events, 2 vaults). A wrong webhook secret gets 401. A live `back` was indexed as soon as the webhook nudge arrived, with a new floor snapshot.
+- **Keeper, curve fees:** routed 0.0016 SOL of fees (floor +0.0008), then paid the creator their 0.0008, leaving 0 owed.
+- **Keeper, after graduation:** a test curve (`D9A9…iBXC`, graduates at ~0.22 SOL) was completed with a partial-fill buy and migrated to DAMM v2. After a DAMM v2 buy and sell, the keeper claimed 0.00056 SOL of LP fees from its locked position and deposited half into the floor. No token-side fees accrued, because the pool collects fees in SOL.
+
+Run both under WSL with the DB in WSL home (SQLite locking is unreliable on OneDrive and across Windows/WSL):
+
+```bash
+wsl -d Ubuntu -- bash apps/indexer/devnet.sh            # :8788, reads HELIUS_WEBHOOK_SECRET from .env
+wsl -d Ubuntu -- bash apps/keeper/devnet.sh             # or --once [settle|route|payout]
+```
+
+To get webhooks, point a Helius webhook (account address = the program ID, raw or enhanced type) at `https://<indexer-host>/webhooks/helius` with the auth header set to `HELIUS_WEBHOOK_SECRET`. Without it, the indexer polls every 60 s.
 
 ## Commands
 

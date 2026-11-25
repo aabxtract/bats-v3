@@ -1,0 +1,16 @@
+{
+  "name": "@bats/indexer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@bats/db": "workspace:*",
+    "@bats/sdk": "workspace:*",
+    "@solana/kit": "^8.6.0",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0"
+  }
+}

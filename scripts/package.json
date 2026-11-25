@@ -8,6 +8,7 @@
   "dependencies": {
     "@bats/launch": "workspace:*",
     "@bats/sdk": "workspace:*",
+    "@meteora-ag/cp-amm-sdk": "1.5.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",
     "@solana-program/system": "^0.16.0",
     "@solana-program/token": "^0.18.0",

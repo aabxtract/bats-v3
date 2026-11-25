@@ -2,14 +2,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSelectedWalletAccount } from "@solana/react";
-import { listVaults, short, type VaultListing } from "@/lib/solana";
+import { listVaults, short, sol, type VaultListing } from "@/lib/solana";
+import { INDEXER_URL, creator as fetchCreator } from "@/lib/indexer";
 
 export default function CreatorPage() {
   const [account] = useSelectedWalletAccount();
   const [mine, setMine] = useState<VaultListing[] | null>(null);
+  const [owed, setOwed] = useState<bigint | null>(null);
   useEffect(() => {
     if (!account) return;
     listVaults().then((vs) => setMine(vs.filter((v) => v.state.creator === account.address)));
+    fetchCreator(account.address).then((r) => setOwed(r ? BigInt(r.owedLamports) : null));
   }, [account]);
 
   return (
@@ -19,8 +22,8 @@ export default function CreatorPage() {
         <p>Creators earn from their token&apos;s floor in three ways:</p>
         <ol className="list-decimal space-y-1 pl-5">
           <li><b className="text-neutral-200">0.5% of every loan</b> taken against the token, paid to your wallet on-chain as the loan opens.</li>
-          <li><b className="text-neutral-200">Your share of trading fees</b> on launchpad tokens, held as hSOL (earning staking yield) until you claim.</li>
-          <li>Claims can be paid to your wallet or privately to a Helius ring balance.</li>
+          <li><b className="text-neutral-200">Your share of trading fees</b> on launchpad tokens, held by the BATS fee router and paid out automatically.</li>
+          <li>Private payouts to a Helius ring balance are coming.</li>
         </ol>
       </div>
       {!account ? (
@@ -41,7 +44,16 @@ export default function CreatorPage() {
           ))}
         </div>
       )}
-      <p className="text-xs text-neutral-600">Fee-share balances and claiming open when the keeper goes live.</p>
+      {account && owed !== null && (
+        <div className="card flex items-center justify-between">
+          <div>
+            <div className="label">Fee share held for you</div>
+            <div className="font-mono text-3xl text-lime-300">{sol(owed, 6)} SOL</div>
+          </div>
+          <p className="max-w-xs text-right text-xs text-neutral-500">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is on the public ledger.</p>
+        </div>
+      )}
+      {!INDEXER_URL && <p className="text-xs text-neutral-600">Fee-share balances appear when the indexer is connected.</p>}
     </div>
   );
 }

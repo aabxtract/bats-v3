@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "settle": "node settle.ts"
+    "start": "node src/main.ts",
+    "once": "node src/main.ts --once"
   },
   "dependencies": {
+    "@bats/db": "workspace:*",
     "@bats/launch": "workspace:*",
     "@bats/sdk": "workspace:*",
+    "@meteora-ag/cp-amm-sdk": "1.5.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",
     "@solana/kit": "^8.6.0",
     "@solana/spl-token": "^0.4.15",

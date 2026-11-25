@@ -4,7 +4,14 @@
       "pool": "A3FrrMQrKMVCrScgGLe8zwdVECRa6zhiDusDqnQrK5Uy",
       "floorBps": 5000,
       "symbol": "BTWO"
+    },
+    "4BWyUjhM19iq9BvWdozgP6vmrwsLLRnbeJ4RgGu4RKqZ": {
+      "pool": "FaNwEGeNTcYLnmKEfwT9LKyN9bh6cHmAFiNw3ZkgUUiG",
+      "floorBps": 5000,
+      "symbol": "GRAD",
+      "config": "D9A9hP22UbQTFzUgqAdANvSmiNZBHivnzuB8uMSxiBXC"
     }
   },
-  "config": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs"
+  "config": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs",
+  "simConfig": "D9A9hP22UbQTFzUgqAdANvSmiNZBHivnzuB8uMSxiBXC"
 }

@@ -8,6 +8,7 @@ import {
   accountUrl, fetcher, formatUnits, parseUnits, prices, short, sol, tokenBalance, tokenMeta, txUrl, type TokenMeta,
 } from "@/lib/solana";
 import { useSend } from "./useSend";
+import { FloorChart } from "./FloorChart";
 
 type Tab = "back" | "redeem" | "borrow";
 
@@ -143,6 +144,7 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
               : "No market price available (devnet or unlisted)."}
           </p>
         </div>
+        <FloorChart mint={v.mint} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Stat label="Floor per token" value={`${floorPerToken.toPrecision(4)} SOL`} />
           <Stat label="Backing" value={`${sol(v.floor.backing)} SOL`} />
