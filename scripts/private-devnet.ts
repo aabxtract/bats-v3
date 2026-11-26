@@ -1,4 +1,4 @@
-// Devnet checks for BATS privacy on Helius Privacy Rings (@heliuslabs/zolana), before building it into the app:
+// Devnet checks for BATS privacy on Helius Privacy Rings (@heliuslabs/spr, formerly @heliuslabs/zolana), before building it into the app:
 //   node --env-file=../.env scripts/private-devnet.ts <step> [mint]
 //   setup            register the wallet's shielded address (once) and deposit 0.05 SOL privately
 //   balance          sync and print the private SOL balance
@@ -12,9 +12,9 @@ import {
 } from "@solana/kit";
 import {
   LocalKeys, ShieldedKeypair, SigningKey, SOL_MINT, Wallet, buildDepositTransaction, buildRegistrationTransaction,
-  buildWithdrawalTransaction, createZolanaClient, syncWallet, type Bytes32,
-} from "@heliuslabs/zolana";
-import { SignedTeePolicy } from "@heliuslabs/zolana/client";
+  buildWithdrawalTransaction, createSprClient, syncWallet, type Bytes32,
+} from "@heliuslabs/spr";
+import { SignedTeePolicy } from "@heliuslabs/spr/client";
 import * as B from "@bats/sdk";
 
 function requireEnv(name: string): string {
@@ -25,14 +25,30 @@ function requireEnv(name: string): string {
 
 const key = requireEnv("HELIUS_API_KEY");
 const RPC = `https://devnet.helius-rpc.com/?api-key=${key}`;
-const client = await createZolanaClient({
+const client = await createSprClient({
   solanaRpcUrl: RPC,
   solanaRpcSubscriptionsUrl: RPC.replace(/^https/, "wss"),
-  indexerUrl: "https://d34xe1hqb2ibg2.cloudfront.net",
-  proverUrl: "https://dd73hh473h6ha.cloudfront.net",
+  // Helius unified Privacy Rings endpoint (method appended per call): https://www.helius.dev/docs/api-reference/privacy
+  indexerUrl: "https://devnet.helius-rpc.com/v1/spr",
+  // The prover takes the API key in its URL (the apiKey option only covers the indexer), as in Helius's live TEE test.
+  proverUrl: `https://devnet.helius-rpc.com/v1/spr?api-key=${key}`,
   apiKey: key,
   proverTee: SignedTeePolicy.forNetwork("devnet"),
+  // DEBUG_PRIVACY=1 logs each privacy API call (method, request params, response head); the API key is masked.
+  ...(process.env.DEBUG_PRIVACY ? { fetch: debugFetch } : {}),
 });
+
+async function debugFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const url = String(input instanceof Request ? input.url : input);
+  const res = await fetch(input, init);
+  if (url.includes("/v1/spr/")) {
+    const body = await res.clone().text();
+    const method = url.split("/v1/spr/")[1]?.split("?")[0];
+    console.log(`[spr] ${method} req=${String(init?.body ?? "").slice(0, 300)}`);
+    console.log(`[spr] ${method} ${res.status} res=${body.slice(0, 600)}`);
+  }
+  return res;
+}
 
 const secret = Uint8Array.from(JSON.parse(readFileSync(requireEnv("SOLANA_KEYPAIR"), "utf8")));
 const seed = secret.slice(0, 32) as Bytes32;
@@ -56,7 +72,9 @@ async function sync(slot?: bigint | number): Promise<bigint | null> {
     await syncWallet({ client, wallet, keys, ...(slot === undefined ? {} : { config: { requireSlot: slot as never } }) });
     return wallet.balance(SOL_MINT).amount;
   } catch (e) {
-    console.log(`  (indexer unavailable: ${(e as { causeCode?: string }).causeCode ?? (e as Error).message})`);
+    const err = e as { causeCode?: string; cause?: { details?: unknown; cause?: unknown; message?: string } };
+    console.log(`  (indexer unavailable: ${err.causeCode ?? (e as Error).message})`);
+    if (process.env.DEBUG_PRIVACY) console.log(JSON.stringify({ details: err.cause?.details, cause: String(err.cause?.cause ?? ""), msg: err.cause?.message }).slice(0, 800));
     return null;
   }
 }

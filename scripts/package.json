@@ -8,6 +8,7 @@
   "dependencies": {
     "@bats/launch": "workspace:*",
     "@bats/sdk": "workspace:*",
+    "@heliuslabs/spr": "0.9.0-alpha",
     "@heliuslabs/zolana": "0.8.0-alpha",
     "@meteora-ag/cp-amm-sdk": "1.5.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",

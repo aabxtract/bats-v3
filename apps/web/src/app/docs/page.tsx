@@ -174,7 +174,7 @@ export default function Docs() {
         </p>
         <ul>
           <li><strong>Private loans</strong> work on devnet: the borrow and a deposit of the loan into your private ring balance happen in one transaction. What you do with that SOL afterwards is private.</li>
-          <li><strong>Private backing</strong> (sending SOL to a floor from a private balance) and <strong>private creator payouts</strong> are coming once Helius opens its proving service to us.</li>
+          <li><strong>Private backing</strong> (sending SOL to a floor straight from a private balance) is tested on devnet and coming to the app. <strong>Private creator payouts</strong> follow.</li>
         </ul>
         <p>
           Be clear about what stays public: the loan itself (wallet, collateral, amount) and the amount that arrives in a vault.

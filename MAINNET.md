@@ -21,7 +21,7 @@ Every script refuses mainnet unless you pass `--mainnet` (`scripts/cluster.ts` c
 | Pause blocks deposit, borrow, attach; redeem, repay, settle still work | Done | LiteSVM |
 | Launchpad vault needs the launch authority and records the creator | Done | LiteSVM; devnet |
 | Private loan: borrow + ring deposit in one tx | Done | devnet tx `5EQD…ChrY` |
-| Private backing: ring withdrawal to a vault PDA | **Blocked** | Helius indexer/prover return 403 for our key (alpha access) |
+| Private backing: ring withdrawal to a vault PDA | Done | devnet tx `5QuM…8VjB`: 0.01 SOL from a private balance straight into the `BTWO` vault (SDK `@heliuslabs/spr` 0.9.0-alpha via `https://devnet.helius-rpc.com/v1/spr`) |
 
 ### Keys and access
 
