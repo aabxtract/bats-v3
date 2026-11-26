@@ -25,6 +25,9 @@ function Form({ account }: { account: UiWalletAccount }) {
   const [name, setName] = useState((sp.get("name") ?? "").slice(0, 32));
   const [symbol, setSymbol] = useState((sp.get("symbol") ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 10));
   const [image, setImage] = useState("");
+  const [preview, setPreview] = useState<string>();
+  const [uploading, setUploading] = useState(false);
+  const [description, setDescription] = useState("");
   const [pct, setPct] = useState(50);
   const [custom, setCustom] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,6 +36,28 @@ function Form({ account }: { account: UiWalletAccount }) {
 
   const valid = name.trim().length > 0 && /^[A-Za-z0-9]{1,10}$/.test(symbol) && pct >= 20 && pct <= 100;
 
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setErr(undefined);
+    if (file.size > 1_000_000) return setErr("Image must be 1 MB or smaller");
+    setPreview(URL.createObjectURL(file));
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const r = await fetch("/api/image", { method: "POST", body });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "upload failed");
+      setImage(j.url);
+    } catch (e) {
+      setImage("");
+      setPreview(undefined);
+      setErr(String((e as Error)?.message ?? e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function launch() {
     setBusy(true);
     setErr(undefined);
@@ -40,7 +65,7 @@ function Form({ account }: { account: UiWalletAccount }) {
       const r = await fetch("/api/launch", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ creator: account.address, name, symbol, image, floorBps: Math.round(pct * 100) }),
+        body: JSON.stringify({ creator: account.address, name, symbol, image, description, floorBps: Math.round(pct * 100) }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error([j.error, ...(j.problems ?? [])].join(": "));
@@ -76,8 +101,23 @@ function Form({ account }: { account: UiWalletAccount }) {
         <input className="input uppercase" maxLength={10} value={symbol} onChange={(e) => setSymbol(e.target.value.replace(/[^A-Za-z0-9]/g, ""))} placeholder="BATS" />
       </div>
       <div className="space-y-1">
-        <label className="label">Image URL (optional)</label>
-        <input className="input text-sm" maxLength={120} value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" />
+        <label className="label">Image (PNG, JPEG, GIF or WebP, up to 1 MB)</label>
+        <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-white/15 p-3 hover:border-lime-300/50">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="" className="h-14 w-14 rounded-full object-cover" />
+          ) : (
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-white/5 text-2xl">🦇</div>
+          )}
+          <span className="text-sm text-neutral-400">
+            {uploading ? "Uploading…" : image ? "Uploaded. Click to change" : "Click to choose an image"}
+          </span>
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+        </label>
+      </div>
+      <div className="space-y-1">
+        <label className="label">Description (optional)</label>
+        <textarea className="input min-h-20 text-sm" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is this token about?" />
       </div>
       <div className="space-y-2">
         <label className="label">Share of trading fees to the floor</label>
@@ -100,7 +140,7 @@ function Form({ account }: { account: UiWalletAccount }) {
         )}
         <p className="text-xs text-neutral-500">The rest of the fee share is yours. Minimum 20% to the floor.</p>
       </div>
-      <button className="btn" disabled={!valid || busy} onClick={launch}>
+      <button className="btn" disabled={!valid || busy || uploading} onClick={launch}>
         {busy ? "Confirm in wallet…" : `Launch $${symbol.toUpperCase() || "TOKEN"}`}
       </button>
       {err && <p className="text-xs text-red-400">{err}</p>}

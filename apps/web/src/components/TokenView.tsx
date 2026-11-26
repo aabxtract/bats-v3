@@ -10,6 +10,7 @@ import {
 } from "@/lib/solana";
 import { useSend } from "./useSend";
 import { FloorChart } from "./FloorChart";
+import { Activity, LoanBadge, ShareButton } from "./TokenExtras";
 
 type Tab = "back" | "redeem" | "borrow";
 
@@ -83,6 +84,7 @@ function TokenInner({ mint }: { mint: Address }) {
           <h1 className="text-3xl font-black">{title}</h1>
           <a href={accountUrl(mint)} target="_blank" className="font-mono text-xs text-neutral-500 hover:text-white">{mint}</a>
         </div>
+        <ShareButton title={title} />
       </div>
 
       {s.view ? (
@@ -148,6 +150,7 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
           </p>
         </div>
         <FloorChart mint={v.mint} />
+        <Activity mint={v.mint} />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Stat label="Floor per token" value={`${floorPerToken.toPrecision(4)} SOL`} />
           <Stat label="Backing" value={`${sol(v.floor.backing)} SOL`} />
@@ -351,7 +354,10 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
   const done = async () => { await reload(); await refresh(); };
   return (
     <div className="card space-y-4 border-lime-300/30">
-      <h3 className="font-bold">Your loan</h3>
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold">Your loan</h3>
+        <LoanBadge expiresAt={Number(loan.expiresAt)} />
+      </div>
       <div className="space-y-1 text-sm">
         <Row k="Collateral" v={<span className="font-mono">{formatUnits(loan.collateral, v.mintInfo.decimals)}</span>} />
         <Row k="Owed" v={<span className="font-mono">{sol(loan.principal, 9)} SOL</span>} />

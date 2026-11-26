@@ -1,5 +1,6 @@
 import { VaultList } from "@/components/VaultList";
 import { MintSearch } from "@/components/MintSearch";
+import { HomeStats } from "@/components/HomeStats";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
         </p>
         <MintSearch />
       </section>
+      <HomeStats />
       <VaultList />
     </div>
   );

@@ -1,6 +1,7 @@
 import bs58 from "bs58";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { buildLaunchTransaction, validateLaunch } from "@bats/launch";
+import { kv, type TokenMetadata } from "@/lib/kv";
 
 function requireEnv(name: string): string {
   const v = process.env[name];
@@ -40,15 +41,23 @@ export async function POST(req: Request) {
   const symbol = String(body.symbol ?? "").trim().toUpperCase();
   const floorBps = Number(body.floorBps);
   const image = String(body.image ?? "").trim();
-  if (image && !/^https:\/\/\S{1,120}$/.test(image)) return bad(400, "image must be an https URL up to 120 characters");
+  if (image && !/^https:\/\/\S{1,300}$/.test(image)) return bad(400, "image must be an https URL");
+  const description = String(body.description ?? "").trim().slice(0, 500);
 
-  // Metadata lives in the URI itself (no database): /api/metadata?n=..&s=..&i=..
-  const q = new URLSearchParams({ n: name, s: symbol, ...(image ? { i: image } : {}) });
-  const uri = `${requireEnv("PUBLIC_SITE_URL")}/api/metadata?${q}`;
+  const site = requireEnv("PUBLIC_SITE_URL").replace(/\/$/, "");
+  const mint = Keypair.generate();
+  // Metadata JSON is stored under the new mint; the on-chain URI stays short and fixed.
+  const uri = `${site}/api/metadata/${mint.publicKey.toBase58()}`;
   const problems = validateLaunch({ name, symbol, uri, floorBps });
   if (problems.length) return bad(400, "Some settings are invalid", problems);
+  const store = kv();
+  if (!store) return bad(503, "metadata storage unavailable");
+  const meta: TokenMetadata = {
+    name, symbol, image,
+    description: description || `$${symbol} launched on BATS with a SOL floor from its first trade.`,
+  };
+  await store.put(`meta:${mint.publicKey.toBase58()}`, JSON.stringify(meta));
 
-  const mint = Keypair.generate();
   const launch = await buildLaunchTransaction({
     connection: new Connection(requireEnv("RPC_URL"), "confirmed"),
     config: new PublicKey(requireEnv("DBC_CONFIG")),
