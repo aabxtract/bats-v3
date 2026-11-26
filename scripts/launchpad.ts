@@ -17,6 +17,7 @@ import { CpAmm } from "@meteora-ag/cp-amm-sdk";
 import { Connection, Keypair, PublicKey, VersionedTransaction, type Transaction } from "@solana/web3.js";
 import { DAMM_V2_MIGRATION_FEE_ADDRESS, MigrationFeeOption, SwapMode, deriveDbcPoolAddress } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import * as L from "@bats/launch";
+import { assertCluster } from "./cluster.ts";
 
 function requireEnv(name: string): string {
   const v = process.env[name];
@@ -26,7 +27,8 @@ function requireEnv(name: string): string {
 const conn = new Connection(requireEnv("RPC_URL"), "confirmed");
 const me = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(requireEnv("SOLANA_KEYPAIR").replace(/^~/, homedir()), "utf8"))));
 // Public addresses only (no keys) — safe to commit.
-const STATE = new URL("./devnet-launchpad.json", import.meta.url);
+// One state file per network, chosen once the RPC is identified (see NETWORK below).
+let STATE = new URL("./devnet-launchpad.json", import.meta.url);
 const state: { config?: string; simConfig?: string; launches: Record<string, { pool: string; floorBps: number; symbol: string; config?: string }> } =
   existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { launches: {} };
 const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2) + "\n");
@@ -52,7 +54,13 @@ async function sendV0(tx: VersionedTransaction, lastValidBlockHeight: number) {
   return sig;
 }
 
-const [cmd, ...a] = process.argv.slice(2);
+const [cmd, ...a] = process.argv.slice(2).filter((x) => x !== "--mainnet");
+const NETWORK = await assertCluster(conn.rpcEndpoint);
+if (NETWORK === "mainnet") {
+  STATE = new URL("./mainnet-launchpad.json", import.meta.url);
+  Object.assign(state, existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { config: undefined, simConfig: undefined, launches: {} });
+  if (a[0] && cmd === "config-sim") throw new Error("no test curves on mainnet");
+}
 const dbc = L.dbcClient(conn);
 // Exit on any error: an open Connection otherwise keeps the process alive.
 process.on("unhandledRejection", (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

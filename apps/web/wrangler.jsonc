@@ -13,5 +13,16 @@
   "vars": {
     "DBC_CONFIG": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs",
     "PUBLIC_SITE_URL": "https://bats-v3-web.fulcrum-waitlist.workers.dev"
+  },
+  // MAINNET (manual deploy, see MAINNET.md). Secrets with `--env mainnet`: RPC_URL, LAUNCH_AUTHORITY_KEY.
+  "env": {
+    "mainnet": {
+      "name": "bats-web-mainnet",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bats-web-mainnet" }],
+      "vars": {
+        "DBC_CONFIG": "SET_AFTER_MAINNET_DBC_CONFIG",
+        "PUBLIC_SITE_URL": "https://bats-web-mainnet.fulcrum-waitlist.workers.dev"
+      }
+    }
   }
 }

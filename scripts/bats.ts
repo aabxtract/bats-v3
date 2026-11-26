@@ -22,6 +22,7 @@ import {
   getInitializeMint2Instruction, getMintToCheckedInstruction, getSetAuthorityInstruction, AuthorityType, getMintSize,
 } from "@solana-program/token";
 import * as B from "@bats/sdk";
+import { assertCluster } from "./cluster.ts";
 
 function requireEnv(name: string): string {
   const v = process.env[name];
@@ -103,6 +104,7 @@ async function show(mint: Address, wallet?: Address) {
 async function main() {
   const [cmd, ...a] = process.argv.slice(2);
   if (!cmd) { console.log(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 10).join("\n")); return; }
+  await assertCluster(rpcUrl);
   const me = await loadSigner();
   const config = await B.configPda();
   switch (cmd) {

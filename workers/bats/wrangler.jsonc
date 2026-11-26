@@ -19,5 +19,25 @@
     // Public web app URL for bot links (apps/web on Cloudflare).
     "SITE_URL": "https://bats-v3-web.fulcrum-waitlist.workers.dev"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // MAINNET: deploy only by hand (`wrangler deploy --env mainnet`) after the runbook in MAINNET.md.
+  // Same secrets as devnet, set with `--env mainnet`: RPC_URL (Helius mainnet), KEEPER_KEY (mainnet keeper),
+  // HELIUS_WEBHOOK_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET.
+  "env": {
+    "mainnet": {
+      "name": "bats-mainnet",
+      "triggers": { "crons": ["* * * * *"] },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "bats-mainnet", "database_id": "dbb82c62-db6f-49e6-8eb7-af928ca66ebc", "migrations_dir": "migrations" }
+      ],
+      "vars": {
+        "DBC_CONFIG": "SET_AFTER_MAINNET_DBC_CONFIG",
+        "INDEX_BATCH": "20",
+        "PAYOUT_MIN_SOL": "0.01",
+        "PAYOUT_RESERVE_SOL": "0.05",
+        "SITE_URL": "https://bats-web-mainnet.fulcrum-waitlist.workers.dev"
+      },
+      "observability": { "enabled": true }
+    }
+  }
 }
