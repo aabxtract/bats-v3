@@ -1,4 +1,5 @@
-// Proxy for Helius Solana Privacy Rings (/v1/spr): the browser SDK talks to us, we add the API key server-side,
+// Proxy for Helius Solana Privacy Rings, served at the SAME path as Helius (/v1/spr/...): the prover authenticates
+// requests including their path, so the path must not change. The browser SDK talks to us; we add the API key server-side,
 // so the key never reaches visitors. Prover traffic is end-to-end encrypted to the attested enclave, so the proxy
 // only relays bytes. The key comes from the RPC_URL secret (https://<net>.helius-rpc.com/?api-key=...).
 
@@ -28,7 +29,7 @@ function allow(key: string, max: number, windowMs: number) {
   return true;
 }
 
-async function relay(req: Request, ctx: RouteContext<"/api/spr/[...path]">) {
+async function relay(req: Request, ctx: RouteContext<"/v1/spr/[...path]">) {
   const { path } = await ctx.params;
   // Indexer: /<method>. Prover: /prove/... and the attestation/policy routes under /v1/spr.
   const allowed = (path.length === 1 && INDEXER_METHODS.has(path[0])) || ["prove", "attestation", "proving-keys", "health"].includes(path[0]);
@@ -41,9 +42,11 @@ async function relay(req: Request, ctx: RouteContext<"/api/spr/[...path]">) {
   const url = new URL(`${up.base}/${path.map(encodeURIComponent).join("/")}`);
   new URL(req.url).searchParams.forEach((v, k) => { if (k !== "api-key") url.searchParams.set(k, v); });
   url.searchParams.set("api-key", up.key);
+  // Forward everything the SDK sends (TEE request authentication lives in headers), minus cookies, host and edge headers.
   const headers = new Headers();
   for (const [k, v] of req.headers) {
-    if (/^(content-type|accept|x-[a-z0-9-]+)$/i.test(k) && !/^x-forwarded|^x-real-ip/i.test(k)) headers.set(k, v);
+    if (/^(host|cookie|connection|content-length|cf-[a-z-]+|x-forwarded-[a-z-]+|x-real-ip|cdn-loop|true-client-ip)$/i.test(k)) continue;
+    headers.set(k, v);
   }
   const res = await fetch(url, {
     method: req.method,
@@ -51,7 +54,7 @@ async function relay(req: Request, ctx: RouteContext<"/api/spr/[...path]">) {
     body: req.method === "GET" || req.method === "HEAD" ? undefined : await req.arrayBuffer(),
   });
   const out = new Headers();
-  for (const [k, v] of res.headers) if (/^(content-type|x-[a-z0-9-]+)$/i.test(k)) out.set(k, v);
+  for (const [k, v] of res.headers) if (!/^(set-cookie|content-encoding|content-length|transfer-encoding|connection)$/i.test(k)) out.set(k, v);
   out.set("cache-control", "no-store");
   return new Response(res.body, { status: res.status, headers: out });
 }

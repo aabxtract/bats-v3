@@ -29,10 +29,11 @@ const client = await createSprClient({
   solanaRpcUrl: RPC,
   solanaRpcSubscriptionsUrl: RPC.replace(/^https/, "wss"),
   // Helius unified Privacy Rings endpoint (method appended per call): https://www.helius.dev/docs/api-reference/privacy
-  indexerUrl: "https://devnet.helius-rpc.com/v1/spr",
+  // SPR_URL=https://usebats.xyz/api/spr tests the site's proxy (key added server-side) instead of Helius directly.
+  indexerUrl: process.env.SPR_URL ?? "https://devnet.helius-rpc.com/v1/spr",
   // The prover takes the API key in its URL (the apiKey option only covers the indexer), as in Helius's live TEE test.
-  proverUrl: `https://devnet.helius-rpc.com/v1/spr?api-key=${key}`,
-  apiKey: key,
+  proverUrl: process.env.SPR_URL ?? `https://devnet.helius-rpc.com/v1/spr?api-key=${key}`,
+  ...(process.env.SPR_URL ? {} : { apiKey: key }),
   proverTee: SignedTeePolicy.forNetwork("devnet"),
   // DEBUG_PRIVACY=1 logs each privacy API call (method, request params, response head); the API key is masked.
   ...(process.env.DEBUG_PRIVACY ? { fetch: debugFetch } : {}),
@@ -41,9 +42,9 @@ const client = await createSprClient({
 async function debugFetch(input: RequestInfo | URL, init?: RequestInit) {
   const url = String(input instanceof Request ? input.url : input);
   const res = await fetch(input, init);
-  if (url.includes("/v1/spr/")) {
+  if (url.includes("/v1/spr") || url.includes("/api/spr")) {
     const body = await res.clone().text();
-    const method = url.split("/v1/spr/")[1]?.split("?")[0];
+    const method = (url.split(/\/(?:v1|api)\/spr\/?/)[1] ?? "").split("?")[0] || "(root)";
     console.log(`[spr] ${method} req=${String(init?.body ?? "").slice(0, 300)}`);
     console.log(`[spr] ${method} ${res.status} res=${body.slice(0, 600)}`);
   }
@@ -96,7 +97,7 @@ if (step === "setup") {
   const vault = await B.vaultPda(mint);
   console.log("private balance", sol(await sync()));
   const before = await vaultLamports(mint);
-  const tx = await buildWithdrawalTransaction({ client, wallet, keys, feePayer: me.address, recipient: vault, amount: 10_000_000n });
+  const tx = await buildWithdrawalTransaction({ client, wallet, keys, feePayer: me.address, recipient: vault, amount: BigInt(process.env.BACK_LAMPORTS ?? "10000000") });
   const slot = await submit(tx, `private back: ring -> vault ${vault}`);
   const after = await vaultLamports(mint);
   console.log(`vault lamports ${before} -> ${after} (+${after - before})`);

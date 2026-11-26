@@ -1,6 +1,6 @@
 // Helius Solana Privacy Rings in the browser (@heliuslabs/spr, loaded on demand).
 // Keys: the wallet signs the SDK's fixed derivation message once; the signature is the derivation seed, kept in memory
-// only. Indexer + prover traffic goes through /api/spr so the Helius API key never reaches the browser.
+// only. Indexer + prover traffic goes through our /v1/spr proxy so the Helius API key never reaches the browser.
 import type { Address, Instruction, Transaction } from "@solana/kit";
 import { getBase58Encoder, getTransactionEncoder } from "@solana/kit";
 import { IS_DEVNET, RPC_URL } from "./env";
@@ -32,7 +32,7 @@ export async function derivationMessage(owner: Address): Promise<Uint8Array> {
 
 export async function openSession(owner: Address, derivationSeed: Uint8Array): Promise<PrivateSession> {
   const [spr, clientMod] = await load();
-  const proxy = `${window.location.origin}/api/spr`;
+  const proxy = `${window.location.origin}/v1/spr`; // same path as Helius (prover auth covers the path)
   const client = await spr.createSprClient({
     solanaRpcUrl: RPC_URL,
     solanaRpcSubscriptionsUrl: RPC_URL.replace(/^http/, "ws"),
