@@ -49,7 +49,7 @@ Every script refuses mainnet unless you pass `--mainnet` (`scripts/cluster.ts` c
 
 | Role | Address | Needs SOL |
 | --- | --- | --- |
-| deployer (temporary upgrade authority) | `5Q6d5nKKiYij7zotMLQ2gNS5KGq7XxrWeXEXZW2tXzwD` | ~1.0 SOL (0.45 SOL rent stays locked in the program; ~0.45 SOL deploy buffer is refunded) |
+| deployer (temporary upgrade authority) | `5Q6d5nKKiYij7zotMLQ2gNS5KGq7XxrWeXEXZW2tXzwD`, or replace `mainnet/deployer.json` with your own funded keypair | ~0.7 SOL (0.324 SOL rent stays locked in the program; a same-size deploy buffer is refunded) |
 | keeper = DBC fee claimer + fee router | `G3jT8bgbj46iprJpMsPY8dZ7v7uV5vYJTMGv1FwVPM5G` | ~0.1 SOL (DBC config + transaction fees) |
 | launch authority (web server, signs launchpad vaults) | `2zTrsTGTpydjKj7fy76HYXKsfRbrkBnCsgEiwoocokqa` | none |
 | program | `DX4BjWYzK8mthqrsGSvvfiSGoZFweinEPQC23ykYQqe2` (`~/bats-keys/bats_floor_v2-keypair.json`) | none |
@@ -67,7 +67,7 @@ Run from the repo root in WSL. `M=--mainnet`. `RPC_URL` must be a Helius **mainn
    `solana program deploy ~/bats-deploy/bats_floor.so --program-id ~/bats-keys/bats_floor_v2-keypair.json --keypair ~/bats-keys/mainnet/deployer.json --url $RPC_URL --with-compute-unit-price 100000 --max-sign-attempts 100 --use-rpc`
 4. **Initialize the config.** Only the upgrade authority can do this, so run it right after the deploy:
    `SOLANA_KEYPAIR=~/bats-keys/mainnet/deployer.json node scripts/bats.ts init-config <SQUADS_VAULT> 25 2zTrsTGTpydjKj7fy76HYXKsfRbrkBnCsgEiwoocokqa $M`
-5. **Create the launchpad DBC config** with the keeper as fee claimer. The curve runs 30 → 400 SOL market cap with a 1% fee; change it in `packages/launch` first if you want different numbers:
+5. **Create the launchpad DBC config** with the keeper as fee claimer. The curve is the standard pump.fun-style one: 28 → 410 SOL market cap, graduating after ~85 SOL raised, with a 1% fee (`DEFAULT_CONFIG` in `packages/launch`):
    `SOLANA_KEYPAIR=~/bats-keys/mainnet/keeper.json node scripts/launchpad.ts config $M` → put the printed address in both `wrangler.jsonc` files (`env.mainnet.vars.DBC_CONFIG`).
 6. **Hand control to Squads:**
    - `SOLANA_KEYPAIR=~/bats-keys/mainnet/deployer.json node scripts/bats.ts set-admin <SQUADS_VAULT> $M`

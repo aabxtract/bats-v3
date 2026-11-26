@@ -33,7 +33,11 @@ export interface ConfigOptions {
   migrationMarketCap: number; // SOL
   tradingFeeBps: number;
 }
-export const DEFAULT_CONFIG: ConfigOptions = { initialMarketCap: 30, migrationMarketCap: 400, tradingFeeBps: 100 };
+/**
+ * The common launchpad curve (pump.fun's): 1B supply, ~28 SOL starting market cap, graduation after ~85 SOL
+ * raised (~410 SOL market cap, ~$69K at ~$170/SOL). buildCurveWithMarketCap(28, 410) graduates at 84.95 SOL.
+ */
+export const DEFAULT_CONFIG: ConfigOptions = { initialMarketCap: 28, migrationMarketCap: 410, tradingFeeBps: 100 };
 
 export function buildConfigParams(o: ConfigOptions = DEFAULT_CONFIG): ConfigParameters {
   if (!(o.migrationMarketCap > o.initialMarketCap && o.initialMarketCap > 0)) throw new Error("bad market caps");
