@@ -73,16 +73,17 @@ Run from the repo root in WSL. `M=--mainnet`. `RPC_URL` must be a Helius **mainn
    - `SOLANA_KEYPAIR=~/bats-keys/mainnet/deployer.json node scripts/bats.ts set-admin <SQUADS_VAULT> $M`
    - `solana program set-upgrade-authority DX4BjWYzK8mthqrsGSvvfiSGoZFweinEPQC23ykYQqe2 --new-upgrade-authority <SQUADS_VAULT> --skip-new-upgrade-authority-signer-check --keypair ~/bats-keys/mainnet/deployer.json --url $RPC_URL`
    - Check with `solana program show DX4B…` (authority = Squads) and `node scripts/bats.ts show <any vault mint> $M` (admin = Squads).
-7. **Deploy the mainnet worker and site:**
+7. **Domain first.** `usebats.xyz` must be live on the mainnet site *before the first launch*: every token's metadata URI (`https://usebats.xyz/api/metadata/<mint>`) is written on-chain and can never change. Add the zone to Cloudflare and attach `usebats.xyz` + `www` to `bats-web-mainnet`, and `api.usebats.xyz` to `bats-mainnet`.
+8. **Deploy the mainnet worker and site:**
    - Set the secrets with `--env mainnet`. Worker: `RPC_URL`, `KEEPER_KEY`, `HELIUS_WEBHOOK_SECRET`, `TELEGRAM_*`. Site: `RPC_URL`, `LAUNCH_AUTHORITY_KEY`.
    - Set the repo variable `MAINNET_PUBLIC_RPC_URL` to a Helius key restricted to the site's domain.
    - Run the **Deploy MAINNET (manual)** workflow from the Actions tab and type `mainnet`.
-   - Create a Helius mainnet webhook (type `raw`) for the program, pointing at `https://bats-mainnet.fulcrum-waitlist.workers.dev/webhooks/helius`.
+   - Create a Helius mainnet webhook (type `raw`) for the program, pointing at `https://api.usebats.xyz/webhooks/helius`.
    - Telegram: create a separate mainnet bot, or move `@BATSpad_bot` once devnet is retired.
-8. **Attach 3–5 tokens and launch $BATS:**
+9. **Attach 3–5 tokens and launch $BATS:**
    - Attach each token: `node scripts/bats.ts attach <mint> $M`.
    - Launch $BATS from the site's `/launch` page with your own wallet, so you are recorded as its creator.
-9. **Watch the first day.** Check `/ledger`, `/health` and the worker logs (`wrangler tail bats-mainnet`). Raise the 25 SOL cap only in steps, through a Squads proposal (`set_config`).
+10. **Watch the first day.** Check `/ledger`, `/health` and the worker logs (`wrangler tail bats-mainnet`). Raise the 25 SOL cap only in steps, through a Squads proposal (`set_config`).
 
 ## 4. Known risks to say plainly
 

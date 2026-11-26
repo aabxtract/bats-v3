@@ -35,7 +35,7 @@
         "INDEX_BATCH": "20",
         "PAYOUT_MIN_SOL": "0.01",
         "PAYOUT_RESERVE_SOL": "0.05",
-        "SITE_URL": "https://bats-web-mainnet.fulcrum-waitlist.workers.dev"
+        "SITE_URL": "https://usebats.xyz"
       },
       "observability": { "enabled": true }
     }

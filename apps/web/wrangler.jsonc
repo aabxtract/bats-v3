@@ -24,7 +24,7 @@
       "kv_namespaces": [{ "binding": "BATS_KV", "id": "8a465082b3074fc8bd90ab49c3044070" }],
       "vars": {
         "DBC_CONFIG": "SET_AFTER_MAINNET_DBC_CONFIG",
-        "PUBLIC_SITE_URL": "https://bats-web-mainnet.fulcrum-waitlist.workers.dev"
+        "PUBLIC_SITE_URL": "https://usebats.xyz"
       }
     }
   }
