@@ -7,6 +7,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "triggers": { "crons": ["* * * * *"] },
+  "routes": [{ "pattern": "devnet-api.usebats.xyz", "custom_domain": true }],
   "d1_databases": [
     { "binding": "DB", "database_name": "bats-v3", "database_id": "1d1f14b4-014d-41bf-afda-d57991a7a3a0", "migrations_dir": "migrations" }
   ],
@@ -17,7 +18,7 @@
     "PAYOUT_MIN_SOL": "0.01",
     "PAYOUT_RESERVE_SOL": "0.05",
     // Public web app URL for bot links (apps/web on Cloudflare).
-    "SITE_URL": "https://bats-v3-web.fulcrum-waitlist.workers.dev"
+    "SITE_URL": "https://devnet.usebats.xyz"
   },
   "observability": { "enabled": true },
   // MAINNET: deploy only by hand (`wrangler deploy --env mainnet`) after the runbook in MAINNET.md.

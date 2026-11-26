@@ -23,7 +23,8 @@ jobs:
       # Public, baked into the browser bundle at build time (devnet).
       NEXT_PUBLIC_RPC_URL: https://api.devnet.solana.com
       NEXT_PUBLIC_CHAIN: solana:devnet
-      NEXT_PUBLIC_INDEXER_URL: https://bats-v3.fulcrum-waitlist.workers.dev
+      NEXT_PUBLIC_INDEXER_URL: https://devnet-api.usebats.xyz
+      NEXT_PUBLIC_SITE_URL: https://devnet.usebats.xyz
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
