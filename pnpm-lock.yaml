@@ -228,6 +228,12 @@ importers:
       '@bats/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
+      '@heliuslabs/spr':
+        specifier: 0.9.0-alpha
+        version: 0.9.0-alpha(@solana/kit@8.6.0(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0))(typescript@5.9.3)
+      '@lightprotocol/hasher.rs':
+        specifier: 0.2.1
+        version: 0.2.1
       '@meteora-ag/dynamic-bonding-curve-sdk':
         specifier: 1.5.13
         version: 1.5.13(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)

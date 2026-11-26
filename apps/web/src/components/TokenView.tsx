@@ -1,7 +1,7 @@
 "use client";
 import { use, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { address, isAddress, type Address } from "@solana/kit";
+import { address, isAddress, type Address, type Instruction } from "@solana/kit";
 import { useSelectedWalletAccount } from "@solana/react";
 import type { UiWalletAccount } from "@wallet-standard/react";
 import * as B from "@bats/sdk";
@@ -9,6 +9,9 @@ import {
   accountUrl, fetcher, formatUnits, parseUnits, prices, short, sol, tokenBalance, tokenMeta, txUrl, type TokenMeta,
 } from "@/lib/solana";
 import { useSend } from "./useSend";
+import { PrivacyBar, PrivacyProvider, RawSendButton, usePrivacy } from "./Privacy";
+import { IS_DEVNET } from "@/lib/env";
+import { computeUnitLimitIx, quoteSolToUsdc, quoteUsdcForSol, swapInstructions, usdc, type JupQuote } from "@/lib/jupiter";
 import { FloorChart } from "./FloorChart";
 import { Activity, LoanBadge, ShareButton } from "./TokenExtras";
 
@@ -171,6 +174,7 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
         </div>
       </div>
 
+      <MaybePrivacy account={account}>
       <div className="space-y-4">
         <div className="card card-acid space-y-4">
           <div className="grid grid-cols-3 border-3 border-paper bg-ink text-sm">
@@ -189,12 +193,11 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
           ) : (
             <BorrowForm v={v} account={account} reload={reload} maxLoan={maxLoan} />
           )}
-          <label className="flex items-center gap-2 text-xs text-faint" title="Private loans, backing and redeems via Helius rings are coming next.">
-            <input type="checkbox" disabled /> Private (coming soon)
-          </label>
+          {account && <PrivacyBar />}
         </div>
         {account && <LoanPanel v={v} account={account} reload={reload} />}
       </div>
+      </MaybePrivacy>
     </div>
   );
 }
@@ -217,9 +220,12 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 }
 
 // ---------------- Forms ----------------
+/** Instructions plus optional lookup tables (needed when a Jupiter swap rides along). */
+interface BuiltTx { ixs: Instruction[]; lookupTables?: Record<Address, Address[]> }
+
 function SendButton({
   account, label, build, onDone, disabled,
-}: { account: UiWalletAccount; label: string; build: () => Promise<Parameters<ReturnType<typeof useSend>>[0]>; onDone: () => Promise<void>; disabled?: boolean }) {
+}: { account: UiWalletAccount; label: string; build: () => Promise<Instruction[] | BuiltTx>; onDone: () => Promise<void>; disabled?: boolean }) {
   const send = useSend(account);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string }>();
@@ -232,7 +238,8 @@ function SendButton({
           setBusy(true);
           setMsg(undefined);
           try {
-            const sig = await send(await build());
+            const built = await build();
+            const sig = Array.isArray(built) ? await send(built) : await send(built.ixs, { lookupTables: built.lookupTables });
             setMsg({ ok: true, text: "Confirmed", sig });
             await new Promise((r) => setTimeout(r, 1500));
             await onDone();
@@ -263,6 +270,7 @@ function useTokenBalance(v: B.VaultView, owner: string, nonce: unknown) {
 }
 
 function BackForm({ v, account, reload }: { v: B.VaultView; account: UiWalletAccount; reload: () => Promise<void> }) {
+  const priv = usePrivacy();
   const prefill = useSearchParams().get("amount");
   const [amt, setAmt] = useState(prefill && /^\d*\.?\d+$/.test(prefill) ? prefill : "");
   const lamports = parseUnits(amt, 9);
@@ -272,8 +280,17 @@ function BackForm({ v, account, reload }: { v: B.VaultView; account: UiWalletAcc
       <p className="text-sm text-dim">Send SOL to the vault. It can never be withdrawn — it only raises the floor for every holder.</p>
       <input className="input" placeholder="0.0 SOL" value={amt} onChange={(e) => setAmt(e.target.value)} />
       {lamports > 0n && <p className="text-xs text-faint">New floor ≈ {newFloor.toPrecision(4)} SOL per token</p>}
-      <SendButton account={account} label="Back with SOL" disabled={lamports === 0n} onDone={reload}
-        build={() => B.backIxs({ depositor: address(account.address), mint: v.mint, lamports })} />
+      {priv?.on && priv.session ? (
+        <>
+          <p className="text-xs text-hot">Private: the SOL comes from your private balance, so the backing can&apos;t be traced to your wallet. The amount arriving is public.</p>
+          <RawSendButton account={account} label="Back privately" disabled={lamports === 0n || (priv.balance !== null && lamports > priv.balance)}
+            onDone={async (sig) => { await priv.refreshBalance(sig); await reload(); }}
+            build={() => priv.session!.backTx(v.vaultAddress, lamports)} />
+        </>
+      ) : (
+        <SendButton account={account} label="Back with SOL" disabled={lamports === 0n} onDone={reload}
+          build={() => B.backIxs({ depositor: address(account.address), mint: v.mint, lamports })} />
+      )}
     </div>
   );
 }
@@ -313,6 +330,11 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
   const collateral = parseUnits(amt, dec);
   const q = collateral > 0n ? B.borrowQuote(collateral, v.floor.backing, v.floor.supply, v.vault.creator !== null) : null;
   const overCap = q && q.principal > maxLoan;
+  const priv = usePrivacy();
+  const isPrivate = !!(priv?.on && priv.session);
+  const [asUsdcRaw, setAsUsdc] = useState(false);
+  const asUsdc = asUsdcRaw && !isPrivate;
+  const jq = useJupQuote(asUsdc && q && q.toBorrower > 0n ? q.toBorrower : null, quoteSolToUsdc);
   return (
     <div className="space-y-3">
       <p className="text-sm text-dim">Lock tokens, get up to 90% of their floor value. No interest, no liquidation. Repay any time to unlock.</p>
@@ -329,15 +351,43 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
         <div className="space-y-1 bg-ink p-3 text-sm">
           <div className="flex justify-between"><span className="text-faint">Loan</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
           <div className="flex justify-between"><span className="text-faint">Fee (2%)</span><span className="font-mono">−{sol(q.principal - q.toBorrower, 9)}</span></div>
-          <div className="flex justify-between"><span>You receive</span><span className="font-mono text-acid">{sol(q.toBorrower, 9)} SOL</span></div>
+          <div className="flex justify-between"><span>You receive</span><span className="font-mono text-acid">
+            {asUsdc ? (jq.quote ? `≈ ${usdc(jq.quote.outAmount)} USDC` : jq.error ? "no route" : "quoting…") : `${sol(q.toBorrower, 9)} SOL`}
+          </span></div>
+          {asUsdc && jq.quote && <div className="flex justify-between text-xs text-faint"><span>At least (0.5% slippage)</span><span className="font-mono">{usdc(jq.quote.otherAmountThreshold)} USDC</span></div>}
           <div className="flex justify-between text-xs text-faint"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
         </div>
       )}
       {overCap && <p className="text-xs text-sun">This vault can lend at most {sol(maxLoan)} SOL right now (debt is capped at 50% of backing).</p>}
-      <p className="text-xs text-faint">If the loan expires unpaid, the collateral is burned and you keep the SOL.</p>
-      <SendButton account={account} label="Borrow" disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal)}
+      {isPrivate ? (
+        <p className="text-xs text-hot">Private: the SOL lands in your private balance in the same transaction. The loan itself (wallet, collateral, amount) stays public.</p>
+      ) : (
+        <ReceiveToggle asUsdc={asUsdc} setAsUsdc={setAsUsdc} />
+      )}
+      <p className="text-xs text-faint">
+        {asUsdc
+          ? "The loan is still owed in SOL. If SOL rises before you repay, repaying costs more USDC."
+          : "If the loan expires unpaid, the collateral is burned and you keep the SOL."}
+      </p>
+      {isPrivate ? (
+        <RawSendButton account={account} label="Borrow privately" disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal)}
+          onDone={async (sig) => { setNonce((n) => n + 1); await priv!.refreshBalance(sig); await reload(); }}
+          build={async () => {
+            const { ixs, quote } = await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) });
+            // The floor only rises, so the payout is never below the quote: depositing the quote can't overdraw.
+            return priv!.session!.borrowTx(ixs, quote.toBorrower);
+          }} />
+      ) : (
+      <SendButton account={account} label={asUsdc ? "Borrow as USDC" : "Borrow"} disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal) || (asUsdc && !jq.quote)}
         onDone={async () => { setNonce((n) => n + 1); await reload(); }}
-        build={async () => (await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) })).ixs} />
+        build={async () => {
+          const { ixs, quote } = await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) });
+          if (!asUsdc) return ixs;
+          // Fresh quote for exactly what the borrow pays out (the floor only rises, so the payout is never less).
+          const swap = await swapInstructions(await quoteSolToUsdc(quote.toBorrower), account.address);
+          return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...ixs, ...swap.instructions], lookupTables: swap.lookupTables };
+        }} />
+      )}
     </div>
   );
 }
@@ -368,6 +418,7 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
       {expired && <p className="text-xs text-sun">Expired: you can still repay until a keeper settles it.</p>}
       <SendButton account={account} label={`Repay ${sol(loan.principal)} SOL`} onDone={done}
         build={() => B.repayIxs(v, { borrower: address(account.address) })} />
+      {!IS_DEVNET && <RepayWithUsdc v={v} account={account} principal={loan.principal} done={done} />}
       {!expired && (
         <div className="space-y-2 border-t border-paper pt-4">
           <div className="flex justify-between text-xs text-faint"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
@@ -378,4 +429,58 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
       )}
     </div>
   );
+}
+
+/** Live Jupiter quote for `amount` (null = off), refreshed when the amount changes. */
+function useJupQuote(amount: bigint | null, fetchQuote: (a: bigint) => Promise<JupQuote>) {
+  const [state, setState] = useState<{ quote?: JupQuote; error?: string }>({});
+  useEffect(() => {
+    if (amount === null) { setState({}); return; }
+    let live = true;
+    setState({});
+    const t = setTimeout(() => {
+      fetchQuote(amount).then((quote) => live && setState({ quote })).catch((e) => live && setState({ error: String(e?.message ?? e) }));
+    }, 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [amount, fetchQuote]);
+  return state;
+}
+
+function ReceiveToggle({ asUsdc, setAsUsdc }: { asUsdc: boolean; setAsUsdc: (b: boolean) => void }) {
+  return (
+    <div className="space-y-1">
+      <div className="label">Receive as</div>
+      <div className="grid grid-cols-2 border-3 border-paper">
+        <button type="button" onClick={() => setAsUsdc(false)} className={`py-2 font-mono text-sm font-bold ${!asUsdc ? "bg-acid text-ink" : "text-dim hover:bg-slab-2"}`}>SOL</button>
+        <button type="button" disabled={IS_DEVNET} onClick={() => setAsUsdc(true)}
+          className={`py-2 font-mono text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 ${asUsdc ? "bg-acid text-ink" : "text-dim hover:bg-slab-2"}`}>
+          USDC{IS_DEVNET ? " · mainnet" : ""}
+        </button>
+      </div>
+      {IS_DEVNET && <p className="text-xs text-faint">USDC loans swap through Jupiter, which only runs on mainnet.</p>}
+    </div>
+  );
+}
+
+/** Repay from USDC: Jupiter buys exactly the SOL owed (ExactOut), then the BATS repay, in one transaction. Mainnet only. */
+function RepayWithUsdc({ v, account, principal, done }: { v: B.VaultView; account: UiWalletAccount; principal: bigint; done: () => Promise<void> }) {
+  const jq = useJupQuote(principal, quoteUsdcForSol);
+  return (
+    <SendButton
+      account={account}
+      label={jq.quote ? `Repay with ≈ ${usdc(jq.quote.inAmount)} USDC` : jq.error ? "No USDC route" : "Quoting USDC…"}
+      disabled={!jq.quote}
+      onDone={done}
+      build={async () => {
+        const swap = await swapInstructions(await quoteUsdcForSol(principal), account.address);
+        const repay = await B.repayIxs(v, { borrower: address(account.address) });
+        return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...swap.instructions, ...repay], lookupTables: swap.lookupTables };
+      }}
+    />
+  );
+}
+
+/** Privacy context only when a wallet is connected (its hooks need the account). */
+function MaybePrivacy({ account, children }: { account?: UiWalletAccount; children: React.ReactNode }) {
+  return account ? <PrivacyProvider account={account}>{children}</PrivacyProvider> : <>{children}</>;
 }
