@@ -90,7 +90,7 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
 
   for (const s of batch) {
     const tx = (await rpc
-      .getTransaction(signature(s.signature), { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "confirmed" })
+      .getTransaction(signature(s.signature), { encoding: "json", maxSupportedTransactionVersion: 1 as never, commitment: "confirmed" })
       .send()) as unknown as JsonTx | null;
     if (!tx) throw new Error(`transaction ${s.signature} not available yet`); // retried next pass; cursor not advanced
     const ok = !tx.meta?.err;
