@@ -10,6 +10,9 @@ allowBuilds:
   esbuild: true
   utf-8-validate: false
   workerd: true
+minimumReleaseAgeExclude:
+  - "@opennextjs/aws@4.2.1"
+  - "@opennextjs/cloudflare@1.20.19"
 supportedArchitectures:
   os: [current, linux]
   cpu: [x64]

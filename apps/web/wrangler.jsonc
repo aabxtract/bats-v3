@@ -1,0 +1,17 @@
+{
+  // BATS v3 website on Cloudflare Workers, built by OpenNext (CI: .github/workflows/deploy-web.yml).
+  // Secrets (wrangler secret put --name bats-v3-web): RPC_URL, LAUNCH_AUTHORITY_KEY.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bats-v3-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bats-v3-web" }],
+  "observability": { "enabled": true },
+  // Server-side settings for /api/launch (public values; devnet).
+  "vars": {
+    "DBC_CONFIG": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs",
+    "PUBLIC_SITE_URL": "https://bats-v3-web.fulcrum-waitlist.workers.dev"
+  }
+}

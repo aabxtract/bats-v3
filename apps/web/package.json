@@ -6,12 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@bats/launch": "workspace:*",
     "@bats/sdk": "workspace:*",
     "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",
+    "@opennextjs/cloudflare": "^1.20.19",
     "@solana/kit": "^8.6.0",
     "@solana/react": "^8.6.0",
     "@solana/wallet-standard-features": "^1.5.0",
@@ -32,7 +35,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.168.0"
   },
   "packageManager": "pnpm@12.9.1"
 }

@@ -16,8 +16,8 @@
     "INDEX_BATCH": "20",
     "PAYOUT_MIN_SOL": "0.01",
     "PAYOUT_RESERVE_SOL": "0.05",
-    // Public web app URL for bot links. Placeholder until apps/web is hosted.
-    "SITE_URL": "http://localhost:3000"
+    // Public web app URL for bot links (apps/web on Cloudflare).
+    "SITE_URL": "https://bats-v3-web.fulcrum-waitlist.workers.dev"
   },
   "observability": { "enabled": true }
 }
