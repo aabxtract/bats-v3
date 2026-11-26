@@ -21,6 +21,18 @@
 
 Devnet keys live in WSL `~/bats-keys/`: `bats_floor_v2-keypair.json` (program) and `launch-authority.json` (`HHuCCYyGEBX9iSVf3ApaqToigpybwrUdSJtjuau1RFt1`). The web server reads `LAUNCH_AUTHORITY_KEY` from `apps/web/.env.local`, which is gitignored.
 
+## Hosting (Cloudflare, devnet)
+
+| What | Where | Deploys |
+| --- | --- | --- |
+| Web app | https://bats-v3-web.fulcrum-waitlist.workers.dev (Worker `bats-v3-web`, OpenNext) | `.github/workflows/deploy-web.yml` on push |
+| Indexer API + Helius webhook + keeper crons + Telegram bot | https://bats-v3.fulcrum-waitlist.workers.dev (Worker `bats-v3`, D1 `bats-v3`) | `.github/workflows/deploy-worker.yml` on push |
+| Telegram | `@BATSpad_bot` -> `/telegram/webhook` on `bats-v3` | Webhook is set once with `setWebhook` |
+
+Secrets live only in Cloudflare (`wrangler secret put`) and in the GitHub secret `CLOUDFLARE_API_TOKEN`:
+- `bats-v3`: `RPC_URL`, `KEEPER_KEY`, `HELIUS_WEBHOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`
+- `bats-v3-web`: `RPC_URL`, `LAUNCH_AUTHORITY_KEY`
+
 ## Indexer + keeper, verified on devnet
 
 - **Indexer:** backfilled the whole program (5 txs, 4 events, 2 vaults). A wrong webhook secret gets 401. A live `back` was indexed as soon as the webhook nudge arrived, with a new floor snapshot.
