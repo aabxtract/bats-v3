@@ -40,7 +40,7 @@ function t22Extensions(d: Uint8Array): number[] {
 
 export function TokenView({ params }: { params: Promise<{ mint: string }> }) {
   const { mint: raw } = use(params);
-  if (!isAddress(raw)) return <p className="pt-10 text-red-400">That isn&apos;t a valid mint address.</p>;
+  if (!isAddress(raw)) return <p className="pt-10 text-blood">That isn&apos;t a valid mint address.</p>;
   return <TokenInner mint={address(raw)} />;
 }
 
@@ -66,9 +66,9 @@ function TokenInner({ mint }: { mint: Address }) {
     load().catch((e) => setErr(String(e?.message ?? e)));
   }, [load]);
 
-  if (err) return <p className="pt-10 text-red-400">{err}</p>;
-  if (!s) return <p className="pt-10 text-neutral-500">Loading…</p>;
-  if (!s.mintInfo || !s.mintOwner) return <p className="pt-10 text-red-400">No token mint at {mint}.</p>;
+  if (err) return <p className="pt-10 text-blood">{err}</p>;
+  if (!s) return <p className="pt-10 text-faint">Loading…</p>;
+  if (!s.mintInfo || !s.mintOwner) return <p className="pt-10 text-blood">No token mint at {mint}.</p>;
 
   const title = s.meta.symbol ? `$${s.meta.symbol}` : short(mint);
   return (
@@ -76,13 +76,13 @@ function TokenInner({ mint }: { mint: Address }) {
       <div className="flex items-center gap-4">
         {s.meta.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.meta.image} alt="" className="h-14 w-14 rounded-full" />
+          <img src={s.meta.image} alt="" className="h-14 w-14" />
         ) : (
-          <div className="h-14 w-14 rounded-full bg-white/10" />
+          <div className="h-14 w-14 bg-slab-2" />
         )}
         <div>
-          <h1 className="text-3xl font-black">{title}</h1>
-          <a href={accountUrl(mint)} target="_blank" className="font-mono text-xs text-neutral-500 hover:text-white">{mint}</a>
+          <h1 className="text-3xl display">{title}</h1>
+          <a href={accountUrl(mint)} target="_blank" className="font-mono text-xs text-faint hover:text-acid">{mint}</a>
         </div>
         <ShareButton title={title} />
       </div>
@@ -109,16 +109,16 @@ function Attach({ s, mint, account, reload }: { s: State; mint: Address; account
     <div className="card max-w-xl space-y-4">
       <h2 className="text-xl font-bold">No floor yet</h2>
       {problems.length ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-red-300">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-blood">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
       ) : (
         <>
-          <p className="text-neutral-400">
+          <p className="text-dim">
             Anyone can attach a floor vault to this token. It costs only rent, and the token keeps trading on its normal pools.
           </p>
           {account ? (
             <SendButton account={account} label="Attach a floor" build={() => B.attachIxs({ payer: address(account.address), mint, tokenProgram: tp })} onDone={reload} />
           ) : (
-            <p className="text-sm text-neutral-500">Connect a wallet to attach.</p>
+            <p className="text-sm text-faint">Connect a wallet to attach.</p>
           )}
         </>
       )}
@@ -140,13 +140,15 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
       <div className="space-y-6">
-        <div className="card">
-          <div className="label">Floor / price</div>
-          <div className="mt-1 font-mono text-6xl font-black text-lime-300">{ratio !== undefined ? `${(ratio * 100).toFixed(2)}%` : "—"}</div>
-          <p className="mt-2 text-sm text-neutral-500">
+        <div className="card card-acid">
+          <div className="label">{ratio !== undefined ? "Floor ÷ price" : "Floor per token"}</div>
+          <div className="mt-2 break-all font-mono text-5xl font-bold text-acid md:text-6xl">
+            {ratio !== undefined ? `${(ratio * 100).toFixed(2)}%` : `${floorPerToken.toPrecision(4)} SOL`}
+          </div>
+          <p className="mt-2 text-sm text-faint">
             {ratio !== undefined
-              ? "Share of the market price you can always redeem for in SOL. It only goes up."
-              : "No market price available (devnet or unlisted)."}
+              ? "The share of the market price you can always redeem for in SOL. It only goes up."
+              : "What each token is backed by in SOL right now. No market price yet (devnet or unlisted), so no ratio."}
           </p>
         </div>
         <FloorChart mint={v.mint} />
@@ -159,27 +161,27 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
           <Stat label="Supply" value={formatUnits(v.floor.supply, dec, 0)} />
           <Stat label="Can still lend" value={`${sol(maxLoan)} SOL`} />
         </div>
-        <div className="card grid gap-2 text-sm text-neutral-400">
-          <Row k="Vault" v={<a className="font-mono hover:text-white" href={accountUrl(v.vaultAddress)} target="_blank">{short(v.vaultAddress)}</a>} />
+        <div className="card grid gap-2 text-sm text-dim">
+          <Row k="Vault" v={<a className="font-mono hover:text-acid" href={accountUrl(v.vaultAddress)} target="_blank">{short(v.vaultAddress)}</a>} />
           <Row k="Creator" v={v.vault.creator ? <span className="font-mono">{short(v.vault.creator)}</span> : "none (fee share stays in the vault)"} />
           <Row k="Type" v={v.vault.floorBps ? `Launchpad · ${v.vault.floorBps / 100}% of fees to floor` : "Attached"} />
           <Row k="Token program" v={v.vault.tokenProgram === B.TOKEN_2022_PROGRAM ? "Token-2022" : "SPL Token"} />
           {v.config.maxBacking > 0n && <Row k="Backing cap" v={`${sol(v.config.maxBacking)} SOL (launch safety cap)`} />}
-          {v.config.paused && <Row k="Status" v={<span className="text-amber-400">Paused: redeem and repay still work</span>} />}
+          {v.config.paused && <Row k="Status" v={<span className="text-sun">Paused: redeem and repay still work</span>} />}
         </div>
       </div>
 
       <div className="space-y-4">
-        <div className="card space-y-4">
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 p-1 text-sm">
+        <div className="card card-acid space-y-4">
+          <div className="grid grid-cols-3 border-3 border-paper bg-ink text-sm">
             {(["back", "redeem", "borrow"] as Tab[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`rounded-lg py-2 capitalize ${tab === t ? "bg-white/10 font-semibold" : "text-neutral-500"}`}>
+              <button key={t} onClick={() => setTab(t)} className={`py-2 font-mono text-sm font-bold uppercase tracking-wide ${tab === t ? "bg-acid text-ink" : "text-dim hover:bg-slab-2 hover:text-paper"}`}>
                 {t}
               </button>
             ))}
           </div>
           {!account ? (
-            <p className="py-6 text-center text-sm text-neutral-500">Connect a wallet to {tab}.</p>
+            <p className="py-6 text-center text-sm text-faint">Connect a wallet to {tab}.</p>
           ) : tab === "back" ? (
             <BackForm v={v} account={account} reload={reload} />
           ) : tab === "redeem" ? (
@@ -187,7 +189,7 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
           ) : (
             <BorrowForm v={v} account={account} reload={reload} maxLoan={maxLoan} />
           )}
-          <label className="flex items-center gap-2 text-xs text-neutral-500" title="Private loans, backing and redeems via Helius rings are coming next.">
+          <label className="flex items-center gap-2 text-xs text-faint" title="Private loans, backing and redeems via Helius rings are coming next.">
             <input type="checkbox" disabled /> Private (coming soon)
           </label>
         </div>
@@ -209,7 +211,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
       <span>{k}</span>
-      <span className="text-right text-neutral-200">{v}</span>
+      <span className="text-right text-paper">{v}</span>
     </div>
   );
 }
@@ -244,7 +246,7 @@ function SendButton({
         {busy ? "Confirm in wallet…" : label}
       </button>
       {msg && (
-        <p className={`text-xs ${msg.ok ? "text-lime-300" : "text-red-400"}`}>
+        <p className={`text-xs ${msg.ok ? "text-acid" : "text-blood"}`}>
           {msg.text} {msg.sig && <a className="underline" href={txUrl(msg.sig)} target="_blank">view tx</a>}
         </p>
       )}
@@ -267,9 +269,9 @@ function BackForm({ v, account, reload }: { v: B.VaultView; account: UiWalletAcc
   const newFloor = v.floor.supply > 0n ? (Number(v.floor.backing + lamports) / Number(v.floor.supply)) * 10 ** v.mintInfo.decimals / 1e9 : 0;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-neutral-400">Send SOL to the vault. It can never be withdrawn — it only raises the floor for every holder.</p>
+      <p className="text-sm text-dim">Send SOL to the vault. It can never be withdrawn — it only raises the floor for every holder.</p>
       <input className="input" placeholder="0.0 SOL" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      {lamports > 0n && <p className="text-xs text-neutral-500">New floor ≈ {newFloor.toPrecision(4)} SOL per token</p>}
+      {lamports > 0n && <p className="text-xs text-faint">New floor ≈ {newFloor.toPrecision(4)} SOL per token</p>}
       <SendButton account={account} label="Back with SOL" disabled={lamports === 0n} onDone={reload}
         build={() => B.backIxs({ depositor: address(account.address), mint: v.mint, lamports })} />
     </div>
@@ -287,14 +289,14 @@ function RedeemForm({ v, account, reload }: { v: B.VaultView; account: UiWalletA
   const illiquid = q && q.toHolder + q.toTreasury > v.floor.liquid;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-neutral-400">Burn tokens for SOL at the floor, minus 2%. 1.5% stays in the vault and raises the floor.</p>
-      <div className="flex items-center justify-between text-xs text-neutral-500">
+      <p className="text-sm text-dim">Burn tokens for SOL at the floor, minus 2%. 1.5% stays in the vault and raises the floor.</p>
+      <div className="flex items-center justify-between text-xs text-faint">
         <span>Balance: {bal === undefined ? "…" : formatUnits(bal, dec)}</span>
         {bal ? <button className="underline" onClick={() => setAmt(formatUnits(bal, dec, dec).replace(/,/g, ""))}>max</button> : null}
       </div>
       <input className="input" placeholder="0 tokens" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      {q && <p className="text-sm">You receive <span className="font-mono text-lime-300">{sol(q.toHolder, 9)} SOL</span></p>}
-      {illiquid && <p className="text-xs text-amber-400">Not enough liquid SOL in the vault right now (some is on loan).</p>}
+      {q && <p className="text-sm">You receive <span className="font-mono text-acid">{sol(q.toHolder, 9)} SOL</span></p>}
+      {illiquid && <p className="text-xs text-sun">Not enough liquid SOL in the vault right now (some is on loan).</p>}
       <SendButton account={account} label="Redeem" disabled={!q || q.toHolder === 0n || tooMuch || !!illiquid}
         onDone={async () => { setNonce((n) => n + 1); await reload(); }}
         build={async () => (await B.redeemIxs(v, { holder: address(account.address), amount })).ixs} />
@@ -313,26 +315,26 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
   const overCap = q && q.principal > maxLoan;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-neutral-400">Lock tokens, get up to 90% of their floor value. No interest, no liquidation. Repay any time to unlock.</p>
-      <div className="flex items-center justify-between text-xs text-neutral-500">
+      <p className="text-sm text-dim">Lock tokens, get up to 90% of their floor value. No interest, no liquidation. Repay any time to unlock.</p>
+      <div className="flex items-center justify-between text-xs text-faint">
         <span>Balance: {bal === undefined ? "…" : formatUnits(bal, dec)}</span>
         {bal ? <button className="underline" onClick={() => setAmt(formatUnits(bal, dec, dec).replace(/,/g, ""))}>max</button> : null}
       </div>
       <input className="input" placeholder="0 tokens as collateral" value={amt} onChange={(e) => setAmt(e.target.value)} />
       <div>
-        <div className="flex justify-between text-xs text-neutral-500"><span>Term</span><span>{days} day{days > 1 ? "s" : ""}</span></div>
-        <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-lime-300" />
+        <div className="flex justify-between text-xs text-faint"><span>Term</span><span>{days} day{days > 1 ? "s" : ""}</span></div>
+        <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#c8ff3a]" />
       </div>
       {q && (
-        <div className="space-y-1 rounded-xl bg-black/30 p-3 text-sm">
-          <div className="flex justify-between"><span className="text-neutral-500">Loan</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
-          <div className="flex justify-between"><span className="text-neutral-500">Fee (2%)</span><span className="font-mono">−{sol(q.principal - q.toBorrower, 9)}</span></div>
-          <div className="flex justify-between"><span>You receive</span><span className="font-mono text-lime-300">{sol(q.toBorrower, 9)} SOL</span></div>
-          <div className="flex justify-between text-xs text-neutral-500"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
+        <div className="space-y-1 bg-ink p-3 text-sm">
+          <div className="flex justify-between"><span className="text-faint">Loan</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
+          <div className="flex justify-between"><span className="text-faint">Fee (2%)</span><span className="font-mono">−{sol(q.principal - q.toBorrower, 9)}</span></div>
+          <div className="flex justify-between"><span>You receive</span><span className="font-mono text-acid">{sol(q.toBorrower, 9)} SOL</span></div>
+          <div className="flex justify-between text-xs text-faint"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
         </div>
       )}
-      {overCap && <p className="text-xs text-amber-400">This vault can lend at most {sol(maxLoan)} SOL right now (debt is capped at 50% of backing).</p>}
-      <p className="text-xs text-neutral-500">If the loan expires unpaid, the collateral is burned and you keep the SOL.</p>
+      {overCap && <p className="text-xs text-sun">This vault can lend at most {sol(maxLoan)} SOL right now (debt is capped at 50% of backing).</p>}
+      <p className="text-xs text-faint">If the loan expires unpaid, the collateral is burned and you keep the SOL.</p>
       <SendButton account={account} label="Borrow" disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal)}
         onDone={async () => { setNonce((n) => n + 1); await reload(); }}
         build={async () => (await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) })).ixs} />
@@ -353,7 +355,7 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
   const fee = B.extendFee(loan.principal, v.vault.creator !== null).fee;
   const done = async () => { await reload(); await refresh(); };
   return (
-    <div className="card space-y-4 border-lime-300/30">
+    <div className="card card-hot space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="font-bold">Your loan</h3>
         <LoanBadge expiresAt={Number(loan.expiresAt)} />
@@ -361,15 +363,15 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
       <div className="space-y-1 text-sm">
         <Row k="Collateral" v={<span className="font-mono">{formatUnits(loan.collateral, v.mintInfo.decimals)}</span>} />
         <Row k="Owed" v={<span className="font-mono">{sol(loan.principal, 9)} SOL</span>} />
-        <Row k={expired ? "Expired" : "Expires"} v={<span className={expired ? "text-amber-400" : ""}>{new Date(Number(loan.expiresAt) * 1000).toLocaleString()}</span>} />
+        <Row k={expired ? "Expired" : "Expires"} v={<span className={expired ? "text-sun" : ""}>{new Date(Number(loan.expiresAt) * 1000).toLocaleString()}</span>} />
       </div>
-      {expired && <p className="text-xs text-amber-400">Expired: you can still repay until a keeper settles it.</p>}
+      {expired && <p className="text-xs text-sun">Expired: you can still repay until a keeper settles it.</p>}
       <SendButton account={account} label={`Repay ${sol(loan.principal)} SOL`} onDone={done}
         build={() => B.repayIxs(v, { borrower: address(account.address) })} />
       {!expired && (
-        <div className="space-y-2 border-t border-white/10 pt-4">
-          <div className="flex justify-between text-xs text-neutral-500"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
-          <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-lime-300" />
+        <div className="space-y-2 border-t border-paper pt-4">
+          <div className="flex justify-between text-xs text-faint"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
+          <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#c8ff3a]" />
           <SendButton account={account} label="Extend" onDone={done}
             build={() => B.extendIxs(v, { borrower: address(account.address), termSecs: BigInt(days * 86_400) })} />
         </div>

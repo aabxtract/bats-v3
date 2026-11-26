@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo_Black, Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/Nav";
-import { IS_DEVNET } from "@/lib/env";
+import { TopStrip } from "@/components/TopStrip";
+import { Footer } from "@/components/Footer";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const display = Archivo_Black({ variable: "--font-display-face", weight: "400", subsets: ["latin"] });
+const body = Space_Grotesk({ variable: "--font-body", subsets: ["latin"] });
+const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://usebats.xyz";
-const DESCRIPTION = "Back any Solana token with SOL. Redeem at the floor any time, or borrow against it with no interest and no liquidations.";
+const DESCRIPTION =
+  "BATS gives any Solana token a SOL floor. Back it with SOL, redeem at the floor any time, or borrow against it with no interest and no liquidations.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -21,17 +24,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>
-          {IS_DEVNET && (
-            <div className="bg-amber-400 py-1 text-center text-xs font-semibold text-black">DEVNET — test tokens only</div>
-          )}
+          <TopStrip />
           <Nav />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24">{children}</main>
-          <footer className="mx-auto w-full max-w-6xl px-6 py-8 text-xs text-neutral-600">
-            Unaudited. Vault backing is capped while the program proves itself. Floors on large-supply tokens start very small.
-          </footer>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 md:px-6">{children}</main>
+          <Footer />
         </Providers>
       </body>
     </html>

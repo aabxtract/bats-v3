@@ -13,8 +13,16 @@ const PRESETS = [30, 50, 80];
 export function LaunchForm() {
   const [account] = useSelectedWalletAccount();
   return (
-    <div className="card space-y-4">
-      {account ? <Form account={account} /> : <p className="py-10 text-center text-neutral-500">Connect a wallet to launch.</p>}
+    <div className="card card-acid space-y-4">
+      {account ? (
+        <Form account={account} />
+      ) : (
+        <div className="space-y-4 py-4">
+          <div className="display text-2xl">Ready to launch?</div>
+          <p className="text-sm text-dim">Connect a wallet (top right) to name your token, upload its image and pick its floor share. Launching costs only network rent; there&apos;s no launch fee.</p>
+          <p className="text-xs text-faint">On devnet now: switch your wallet to devnet and use free test SOL.</p>
+        </div>
+      )}
     </div>
   );
 }
@@ -83,10 +91,10 @@ function Form({ account }: { account: UiWalletAccount }) {
     return (
       <div className="space-y-4 py-4 text-center">
         <div className="text-4xl">🦇</div>
-        <h2 className="text-2xl font-black">${symbol.toUpperCase()} is live</h2>
-        <p className="text-sm text-neutral-400">Its floor vault exists from the first trade, with {pct}% of fees going to the floor.</p>
+        <h2 className="text-2xl display">${symbol.toUpperCase()} is live</h2>
+        <p className="text-sm text-dim">Its floor vault exists from the first trade, with {pct}% of fees going to the floor.</p>
         <Link href={`/t/${done.mint}`} className="btn block">Open token page</Link>
-        <a href={txUrl(done.sig)} target="_blank" className="text-xs text-neutral-500 underline">view transaction</a>
+        <a href={txUrl(done.sig)} target="_blank" className="text-xs text-faint underline">view transaction</a>
       </div>
     );
 
@@ -102,14 +110,14 @@ function Form({ account }: { account: UiWalletAccount }) {
       </div>
       <div className="space-y-1">
         <label className="label">Image (PNG, JPEG, GIF or WebP, up to 1 MB)</label>
-        <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-white/15 p-3 hover:border-lime-300/50">
+        <label className="flex cursor-pointer items-center gap-4 border border-dashed border-3 border-paper p-3">
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="" className="h-14 w-14 rounded-full object-cover" />
+            <img src={preview} alt="" className="h-14 w-14 object-cover" />
           ) : (
-            <div className="grid h-14 w-14 place-items-center rounded-full bg-white/5 text-2xl">🦇</div>
+            <div className="grid h-14 w-14 place-items-center bg-slab-2 text-2xl">🦇</div>
           )}
-          <span className="text-sm text-neutral-400">
+          <span className="text-sm text-dim">
             {uploading ? "Uploading…" : image ? "Uploaded. Click to change" : "Click to choose an image"}
           </span>
           <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
@@ -124,26 +132,26 @@ function Form({ account }: { account: UiWalletAccount }) {
         <div className="grid grid-cols-4 gap-2">
           {PRESETS.map((p) => (
             <button key={p} onClick={() => { setPct(p); setCustom(false); }}
-              className={`rounded-xl border py-3 font-mono ${!custom && pct === p ? "border-lime-300 bg-lime-300/10 text-lime-300" : "border-white/10"}`}>
+              className={` border py-3 font-mono ${!custom && pct === p ? "border-acid bg-acid/10 text-acid" : "border-paper"}`}>
               {p}%
             </button>
           ))}
-          <button onClick={() => setCustom(true)} className={`rounded-xl border py-3 text-sm ${custom ? "border-lime-300 bg-lime-300/10 text-lime-300" : "border-white/10"}`}>
+          <button onClick={() => setCustom(true)} className={` border py-3 text-sm ${custom ? "border-acid bg-acid/10 text-acid" : "border-paper"}`}>
             Custom
           </button>
         </div>
         {custom && (
           <div>
-            <input type="range" min={20} max={100} value={pct} onChange={(e) => setPct(Number(e.target.value))} className="w-full accent-lime-300" />
+            <input type="range" min={20} max={100} value={pct} onChange={(e) => setPct(Number(e.target.value))} className="w-full accent-[#c8ff3a]" />
             <div className="text-right font-mono text-sm">{pct}%</div>
           </div>
         )}
-        <p className="text-xs text-neutral-500">The rest of the fee share is yours. Minimum 20% to the floor.</p>
+        <p className="text-xs text-faint">The rest of the fee share is yours. Minimum 20% to the floor.</p>
       </div>
       <button className="btn" disabled={!valid || busy || uploading} onClick={launch}>
         {busy ? "Confirm in wallet…" : `Launch $${symbol.toUpperCase() || "TOKEN"}`}
       </button>
-      {err && <p className="text-xs text-red-400">{err}</p>}
+      {err && <p className="text-xs text-blood">{err}</p>}
     </>
   );
 }

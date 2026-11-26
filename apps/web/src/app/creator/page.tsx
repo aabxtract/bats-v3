@@ -16,44 +16,45 @@ export default function CreatorPage() {
   }, [account]);
 
   return (
-    <div className="max-w-3xl space-y-6 pt-10">
-      <h1 className="text-4xl font-black">Creators</h1>
-      <div className="card space-y-3 text-neutral-400">
+    <div className="max-w-3xl space-y-8 pt-10">
+      <span className="tag text-acid">Creators</span>
+      <h1 className="display text-5xl md:text-6xl">Get paid by your floor</h1>
+      <div className="card space-y-3 text-dim">
         <p>Creators earn from their token&apos;s floor in three ways:</p>
         <ol className="list-decimal space-y-1 pl-5">
-          <li><b className="text-neutral-200">0.5% of every loan</b> taken against the token, paid to your wallet on-chain as the loan opens.</li>
-          <li><b className="text-neutral-200">Your share of trading fees</b> on launchpad tokens, held by the BATS fee router and paid out automatically.</li>
+          <li><b className="text-paper">0.5% of every loan</b> taken against the token, paid to your wallet on-chain as the loan opens.</li>
+          <li><b className="text-paper">Your share of trading fees</b> on launchpad tokens, held by the BATS fee router and paid out automatically.</li>
           <li>Private payouts to a Helius ring balance are coming.</li>
         </ol>
       </div>
       {!account ? (
-        <p className="text-neutral-500">Connect your wallet to see the tokens you&apos;re the recorded creator of.</p>
+        <p className="text-faint">Connect your wallet to see the tokens you&apos;re the recorded creator of.</p>
       ) : mine === null ? (
-        <p className="text-neutral-500">Loading…</p>
+        <p className="text-faint">Loading…</p>
       ) : mine.length === 0 ? (
-        <p className="text-neutral-500">
+        <p className="text-faint">
           {short(account.address)} isn&apos;t the recorded creator of any vault. Launch through BATS, or ask BATS to record your wallet for a token you created.
         </p>
       ) : (
         <div className="grid gap-3">
           {mine.map((v) => (
-            <Link key={v.vault} href={`/t/${v.state.mint}`} className="card flex justify-between hover:border-lime-300/40">
+            <Link key={v.vault} href={`/t/${v.state.mint}`} className="card flex justify-between">
               <span className="font-mono">{v.state.mint}</span>
-              <span className="text-neutral-500">{v.state.floorBps ? `launchpad · ${v.state.floorBps / 100}% to floor` : "attached"}</span>
+              <span className="text-faint">{v.state.floorBps ? `launchpad · ${v.state.floorBps / 100}% to floor` : "attached"}</span>
             </Link>
           ))}
         </div>
       )}
       {account && owed !== null && (
-        <div className="card flex items-center justify-between">
+        <div className="card card-acid flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="label">Fee share held for you</div>
-            <div className="font-mono text-3xl text-lime-300">{sol(owed, 6)} SOL</div>
+            <div className="font-mono text-3xl text-acid">{sol(owed, 6)} SOL</div>
           </div>
-          <p className="max-w-xs text-right text-xs text-neutral-500">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is on the public ledger.</p>
+          <p className="max-w-xs text-right text-xs text-faint">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is on the public ledger.</p>
         </div>
       )}
-      {!INDEXER_URL && <p className="text-xs text-neutral-600">Fee-share balances appear when the indexer is connected.</p>}
+      {!INDEXER_URL && <p className="text-xs text-faint">Fee-share balances appear when the indexer is connected.</p>}
     </div>
   );
 }

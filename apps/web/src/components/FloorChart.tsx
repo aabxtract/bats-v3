@@ -21,7 +21,7 @@ export function FloorChart({ mint }: { mint: string }) {
     <div className="card">
       <div className="flex justify-between">
         <div className="label">Floor history</div>
-        <div className="text-xs text-neutral-500">{h.length} updates{first && last ? ` · ${new Date(first * 1000).toLocaleDateString()} – ${new Date(last * 1000).toLocaleDateString()}` : ""}</div>
+        <div className="text-xs text-faint">{h.length} updates{first && last ? ` · ${new Date(first * 1000).toLocaleDateString()} – ${new Date(last * 1000).toLocaleDateString()}` : ""}</div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-28 w-full" role="img" aria-label={`Floor rose from ${min.toPrecision(3)} to ${max.toPrecision(3)} SOL per token`}>
         <path d={d} fill="none" stroke="#bef264" strokeWidth="2" vectorEffect="non-scaling-stroke" />

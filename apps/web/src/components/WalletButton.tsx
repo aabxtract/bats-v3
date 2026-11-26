@@ -9,7 +9,7 @@ function WalletOption({ wallet, onDone }: { wallet: UiWallet; onDone: () => void
   const [busy, connect] = useConnect(wallet);
   return (
     <button
-      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10 disabled:opacity-50"
+      className="flex w-full items-center gap-3 border-2 border-transparent px-3 py-2 text-left font-bold hover:border-paper hover:bg-slab-2 disabled:opacity-50"
       disabled={busy}
       onClick={async () => {
         const accounts = await connect();
@@ -18,7 +18,7 @@ function WalletOption({ wallet, onDone }: { wallet: UiWallet; onDone: () => void
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={wallet.icon} alt="" className="h-6 w-6 rounded" />
+      <img src={wallet.icon} alt="" className="h-6 w-6" />
       {wallet.name}
     </button>
   );
@@ -28,7 +28,7 @@ function Disconnect({ wallet }: { wallet: UiWallet }) {
   const [, setAccount] = useSelectedWalletAccount();
   const [, disconnect] = useDisconnect(wallet);
   return (
-    <button className="w-full rounded-lg px-3 py-2 text-left hover:bg-white/10" onClick={async () => { await disconnect(); setAccount(undefined); }}>
+    <button className="w-full px-3 py-2 text-left font-bold text-blood hover:bg-slab-2" onClick={async () => { await disconnect(); setAccount(undefined); }}>
       Disconnect
     </button>
   );
@@ -40,15 +40,15 @@ export function WalletButton() {
   const current = account && wallets.find((w) => w.accounts.some((a) => a.address === account.address));
   return (
     <div className="relative">
-      <button onClick={() => setOpen(!open)} className="rounded-full bg-lime-300 px-4 py-2 text-sm font-semibold text-black hover:bg-lime-200">
+      <button onClick={() => setOpen(!open)} className="btn btn-auto py-2 font-mono text-xs">
         {account ? short(account.address) : "Connect wallet"}
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-white/10 bg-neutral-900 p-2 shadow-xl">
+        <div className="absolute right-0 z-40 mt-3 w-64 border-3 border-paper bg-slab p-2 shadow-[6px_6px_0_0_var(--color-acid)]">
           {account && current ? (
             <Disconnect wallet={current} />
           ) : wallets.length === 0 ? (
-            <p className="p-3 text-sm text-neutral-400">No Solana wallet found. Install Phantom, Solflare or Backpack.</p>
+            <p className="p-3 text-sm text-dim">No Solana wallet found. Install Phantom, Solflare or Backpack, then reload.</p>
           ) : (
             wallets.map((w) => <WalletOption key={w.name} wallet={w} onDone={() => setOpen(false)} />)
           )}

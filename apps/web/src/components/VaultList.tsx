@@ -38,32 +38,32 @@ export function VaultList() {
     })().catch((e) => setErr(String(e?.message ?? e)));
   }, []);
 
-  if (err) return <p className="text-red-400">Couldn&apos;t load vaults: {err}</p>;
-  if (!rows) return <p className="text-neutral-500">Loading vaults…</p>;
+  if (err) return <p className="text-blood">Couldn&apos;t load vaults: {err}</p>;
+  if (!rows) return <p className="text-faint">Loading vaults…</p>;
   return (
     <section className="space-y-3">
-      <h2 className="label">Floored tokens · sorted by floor / price</h2>
-      {rows.length === 0 && <p className="text-neutral-500">No vaults yet. Paste a mint above to attach the first one.</p>}
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className="flex items-end justify-between"><h2 className="display text-3xl">Floored tokens</h2><span className="label">sorted by floor ÷ price</span></div>
+      {rows.length === 0 && <p className="text-faint">No vaults yet. Paste a mint above to attach the first one.</p>}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (
-          <Link key={r.mint} href={`/t/${r.mint}`} className="card block transition hover:border-lime-300/40">
+          <Link key={r.mint} href={`/t/${r.mint}`} className="card block">
             <div className="flex items-center gap-3">
               {r.meta.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={r.meta.image} alt="" className="h-9 w-9 rounded-full" />
+                <img src={r.meta.image} alt="" className="h-11 w-11 border-2 border-paper object-cover" />
               ) : (
-                <div className="h-9 w-9 rounded-full bg-white/10" />
+                <div className="grid h-11 w-11 place-items-center border-2 border-paper bg-slab-2 font-mono text-xs text-faint">?</div>
               )}
-              <div>
-                <div className="font-semibold">{r.meta.symbol ? `$${r.meta.symbol}` : short(r.mint)}</div>
-                <div className="text-xs text-neutral-500">{r.meta.name ?? r.mint}</div>
+              <div className="min-w-0">
+                <div className="truncate font-extrabold">{r.meta.symbol ? `$${r.meta.symbol}` : short(r.mint)}</div>
+                <div className="truncate text-xs text-faint">{r.meta.name ?? r.mint}</div>
               </div>
               <div className="ml-auto text-right">
-                <div className="font-mono text-lg text-lime-300">{r.ratio !== undefined ? `${(r.ratio * 100).toFixed(1)}%` : "—"}</div>
-                <div className="text-[10px] uppercase tracking-widest text-neutral-500">floor / price</div>
+                <div className="font-mono text-xl font-bold text-acid">{r.ratio !== undefined ? `${(r.ratio * 100).toFixed(1)}%` : "—"}</div>
+                <div className="text-[10px] uppercase tracking-widest text-faint">floor / price</div>
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t-2 border-slab-2 pt-3 text-sm">
               <div>
                 <div className="label">Backing</div>
                 <div className="font-mono">{sol(r.backing)} SOL</div>
