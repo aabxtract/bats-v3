@@ -1,0 +1,11 @@
+{
+  // Temporary: send the bare domain to the devnet site until mainnet launch.
+  "name": "bats-redirect",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "usebats.xyz", "custom_domain": true },
+    { "pattern": "www.usebats.xyz", "custom_domain": true }
+  ]
+}
