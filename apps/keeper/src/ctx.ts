@@ -38,12 +38,31 @@ export function makeCtx(env: Env, db: D.Db): Ctx {
   };
 }
 
-/** Sign with the keeper, send, confirm; throws with the program error name on failure. */
+/**
+ * Wait for a signature by polling getSignatureStatuses (no websockets: they don't work in Workers).
+ * Throws if the transaction failed on-chain, or if the blockhash expired without it landing.
+ */
+export async function confirm(c: Ctx, sig: string, lastValidBlockHeight: number): Promise<void> {
+  for (;;) {
+    const { value } = await c.conn.getSignatureStatuses([sig], { searchTransactionHistory: false });
+    const st = value[0];
+    if (st?.err) throw new Error(`${sig} failed: ${JSON.stringify(st.err)}`);
+    if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return;
+    if ((await c.conn.getBlockHeight("confirmed")) > lastValidBlockHeight) {
+      // One last look: it may have landed in the final blocks.
+      const again = (await c.conn.getSignatureStatuses([sig], { searchTransactionHistory: true })).value[0];
+      if (again && !again.err) return;
+      throw new Error(`${sig} expired without landing`);
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
+
+/** Sign with the keeper, send, confirm. */
 export async function sendV0(c: Ctx, tx: VersionedTransaction, lastValidBlockHeight: number): Promise<string> {
   tx.sign([c.keeper]);
   const sig = await c.conn.sendRawTransaction(tx.serialize());
-  const r = await c.conn.confirmTransaction({ signature: sig, blockhash: tx.message.recentBlockhash, lastValidBlockHeight }, "confirmed");
-  if (r.value.err) throw new Error(`${sig} failed: ${JSON.stringify(r.value.err)}`);
+  await confirm(c, sig, lastValidBlockHeight);
   return sig;
 }
 export async function sendLegacy(c: Ctx, tx: Transaction): Promise<string> {
@@ -52,8 +71,7 @@ export async function sendLegacy(c: Ctx, tx: Transaction): Promise<string> {
   tx.feePayer = c.keeper.publicKey;
   tx.sign(c.keeper);
   const sig = await c.conn.sendRawTransaction(tx.serialize());
-  const r = await c.conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-  if (r.value.err) throw new Error(`${sig} failed: ${JSON.stringify(r.value.err)}`);
+  await confirm(c, sig, lastValidBlockHeight);
   return sig;
 }
 
