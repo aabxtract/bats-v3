@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Onest } from "next/font/google";
+import { Onest, Righteous } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/Nav";
 import { TopStrip } from "@/components/TopStrip";
@@ -8,6 +8,7 @@ import { Reveal } from "@/components/Reveal";
 import "./globals.css";
 
 const body = Onest({ variable: "--font-body", subsets: ["latin"] });
+const brand = Righteous({ variable: "--font-righteous", weight: "400", subsets: ["latin"] });
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://usebats.xyz";
 const TITLE = "BATS — launch, trade and borrow privately on Solana";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${body.variable} h-full`}>
+    <html lang="en" className={`${body.variable} ${brand.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>
           <TopStrip />

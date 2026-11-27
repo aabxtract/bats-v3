@@ -5,6 +5,7 @@
   --font-sans: var(--font-body);
   --font-display: var(--font-body);
   --font-mono: var(--font-body);
+  --font-brand: var(--font-righteous);
 
   --color-bg: #ffffff;
   --color-panel: #f9f9f7;

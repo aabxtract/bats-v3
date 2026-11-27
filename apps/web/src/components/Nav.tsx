@@ -25,7 +25,7 @@ export function Logo({ light = false }: { light?: boolean }) {
       <span className={`grid h-8 w-8 place-items-center rounded-[10px] ${light ? "bg-white text-fg" : "bg-fg text-white"}`}>
         <BatMark />
       </span>
-      <span className={`text-[17px] font-semibold tracking-[-0.03em] ${light ? "text-white" : "text-fg"}`}>BATS</span>
+      <span className={`font-brand text-[19px] font-normal leading-none tracking-[0.01em] ${light ? "text-white" : "text-fg"}`}>BATS</span>
     </span>
   );
 }
