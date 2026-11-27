@@ -35,14 +35,14 @@ export function Walkthrough() {
               <span className="grid h-6 w-6 place-items-center rounded-md bg-fg text-white"><BatMark className="h-4 w-4" /></span> BATS
             </span>
             <div className="hidden gap-7 text-xs text-subtle sm:flex">
-              <span className="text-fg">Tokens</span><span>Launch</span><span>Creators</span><span>Ledger</span>
+              <span className="text-fg">Borrow</span><span>Lend</span><span>Launch</span>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11px] text-subtle">
               <span className="h-1.5 w-1.5 rounded-full bg-orange" /> Sample data
             </span>
           </header>
 
-          <div className="grid md:h-[620px] md:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid md:h-[560px] md:grid-cols-[minmax(0,1fr)_330px]">
             {/* market */}
             <div className="min-w-0 border-line-2 p-5 md:border-r md:p-7">
               <div className="flex items-end justify-between gap-3">

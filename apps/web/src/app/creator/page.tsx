@@ -18,17 +18,10 @@ export default function CreatorPage() {
   }, [account]);
 
   return (
-    <div className="max-w-3xl space-y-8 pt-10">
-      <span className="tag text-blue">Creators</span>
-      <span className="tag tag-orange">Creators</span>
-      <h1 className="display text-[clamp(32px,3.6vw,46px)]">Get paid by your floor</h1>
-      <div className="card space-y-3 text-muted">
-        <p>Creators earn from their token&apos;s floor in three ways:</p>
-        <ol className="list-decimal space-y-1 pl-5">
-          <li><b className="text-fg">0.5% of every loan</b> taken against the token, paid to your wallet on-chain as the loan opens.</li>
-          <li><b className="text-fg">Your share of trading fees</b> on launchpad tokens, held by the BATS fee router and paid out automatically.</li>
-          <li>Choose <b className="text-fg">private payouts</b> below and your share lands in your Helius Privacy Rings balance instead of your wallet.</li>
-        </ol>
+    <div className="max-w-3xl space-y-6 pb-10 pt-8 md:pt-12">
+      <div>
+        <h1 className="text-[28px] font-medium tracking-[-0.03em]">Creators</h1>
+        <p className="mt-1.5 text-sm text-subtle">Your tokens, your fee share and how it&apos;s paid. <Link href="/docs#creators" className="underline decoration-line underline-offset-4">How creators earn</Link></p>
       </div>
       {!account ? (
         <p className="text-subtle">Connect your wallet to see the tokens you&apos;re the recorded creator of.</p>
@@ -42,7 +35,7 @@ export default function CreatorPage() {
         <div className="grid gap-3">
           {mine.map((v) => (
             <Link key={v.vault} href={`/t/${v.state.mint}`} className="card flex justify-between">
-              <span className="font-mono">{v.state.mint}</span>
+              <span className="truncate">{v.state.mint}</span>
               <span className="text-subtle">{v.state.floorBps ? `launchpad · ${v.state.floorBps / 100}% to floor` : "attached"}</span>
             </Link>
           ))}
@@ -52,7 +45,7 @@ export default function CreatorPage() {
         <div className="card card-glow flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="label">Fee share held for you</div>
-            <div className="font-mono text-3xl text-blue">{sol(owed, 6)} SOL</div>
+            <div className="mt-1 text-3xl font-medium tracking-[-0.03em] num">{sol(owed, 6)} <span className="text-lg text-subtle">SOL</span></div>
           </div>
           <p className="max-w-xs text-right text-xs text-subtle">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is an on-chain transaction you can check.</p>
         </div>

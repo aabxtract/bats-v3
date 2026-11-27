@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FloorExplainer } from "@/components/FloorExplainer";
 
 export const metadata: Metadata = {
   title: "Docs",
@@ -12,6 +13,8 @@ const TOC = [
   ["back", "Back a token"],
   ["redeem", "Redeem at the floor"],
   ["borrow", "Borrow against the floor"],
+  ["lend", "Lending pools"],
+  ["agents", "Loans for AI agents"],
   ["attach", "Attach a floor to any token"],
   ["launch", "Launch with a floor"],
   ["creators", "Creators"],
@@ -30,10 +33,10 @@ export default function Docs() {
   return (
     <div className="grid gap-10 pt-10 lg:grid-cols-[220px_1fr]">
       <aside className="lg:sticky lg:top-24 lg:h-fit">
-        <div className="card card-flat space-y-1 p-3">
+        <div className="space-y-0.5">
           <div className="label px-2 pb-2">On this page</div>
           {TOC.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="block px-2 py-1 text-sm text-muted hover:bg-soft hover:text-fg">
+            <a key={id} href={`#${id}`} className="block rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-panel hover:text-fg">
               {label}
             </a>
           ))}
@@ -41,8 +44,7 @@ export default function Docs() {
       </aside>
 
       <article className="prose-bats max-w-3xl">
-        <span className="tag text-blue">Docs</span>
-        <h1 className="display mt-4 text-[clamp(32px,3.6vw,46px)]">How BATS works</h1>
+                <h1 className="display mt-4 text-[clamp(32px,3.6vw,46px)]">How BATS works</h1>
         <p className="text-lg">
           BATS gives any Solana token a SOL floor: a price at which holders can always sell back to the protocol, and borrow
           against, without liquidations. This page explains every action, every fee and every risk.
@@ -89,6 +91,9 @@ export default function Docs() {
           A simulation test runs about 100,000 random actions through the program&apos;s own math and checks that the floor never
           falls. All amounts use 128-bit integer math and every payout rounds down, in the vault&apos;s favour.
         </p>
+        <h3>Try it</h3>
+        <p>This toy vault runs the same rules. Press the actions and watch the floor: it never falls.</p>
+        <div className="not-prose my-8"><FloorExplainer /></div>
         <h3>Reading a floor honestly</h3>
         <p>
           On a 1-billion-supply token, 10 SOL of backing is a floor of 0.00000001 SOL per token. That looks tiny, and it is. The
@@ -120,6 +125,26 @@ export default function Docs() {
           <li><strong>Receive it as SOL, USDC or stocks</strong> (mainnet). For USDC or a tokenized stock (xStocks such as NVDAx, SPYx or TSLAx), Jupiter swaps the loan in the same transaction. The loan is still owed in SOL; you can repay from SOL, USDC or the stock. xStocks are issued by Backed and aren&apos;t available to US persons or in some countries.</li>
           <li><strong>One open loan per wallet per token.</strong> Total lending per vault is capped at 50% of its backing, so there&apos;s always SOL for redeems.</li>
         </ul>
+
+        <h2 id="lend">Lending pools (being built)</h2>
+        <p>
+          Today, loans are funded by the token&apos;s own vault, and backing a floor is a contribution that earns nothing back.
+          Lending pools add a second source of loans, and a way to earn:
+        </p>
+        <ul>
+          <li><strong>Lenders deposit SOL</strong> into a token&apos;s lending pool and can withdraw whatever isn&apos;t lent out.</li>
+          <li><strong>Borrowers draw from the pool</strong> on the same terms as today: up to 90% of floor value, no interest, no liquidation.</li>
+          <li><strong>Lenders earn a share of each loan&apos;s fee.</strong> The exact split is set before pools launch.</li>
+          <li><strong>Unpaid loans repay the pool.</strong> When a loan expires, its collateral is cashed out at the floor. A loan is at most 90% of that value, so the pool gets back at least what it lent.</li>
+        </ul>
+        <p>Pools open on devnet first. Until then, nothing in the app takes lending deposits.</p>
+
+        <h2 id="agents">Loans for AI agents (coming)</h2>
+        <p>
+          BATS loans need no forms, no price oracle and no liquidation management, which makes them a good fit for software.
+          Agents that hold tokens will be able to borrow against them directly, with the same terms as people, through a small
+          SDK and API.
+        </p>
 
         <h2 id="attach">Attach a floor to any token</h2>
         <p>

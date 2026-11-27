@@ -16,8 +16,8 @@ export function LendEstimator() {
   const lent = (deposit * util) / 100;
 
   return (
-    <div className="grid gap-8 rounded-[28px] border border-line bg-white p-6 shadow-[0_30px_80px_-40px_rgb(40_35_55/0.35)] md:grid-cols-[1fr_1.1fr] md:p-10">
-      <div className="space-y-8">
+    <div className="grid gap-8 rounded-[28px] border border-line bg-white p-6 shadow-[0_30px_80px_-40px_rgb(40_35_55/0.35)] md:grid-cols-[1fr_1.1fr] md:p-8">
+      <div className="space-y-7">
         <Slider label="You deposit" value={deposit} unit="SOL" min={1} max={500} step={1} onChange={setDeposit} />
         <Slider label="Share of the pool on loan" value={util} unit="%" min={5} max={95} step={5} onChange={setUtil} />
         <Slider label="Average loan length" value={term} unit={term === 1 ? "day" : "days"} min={1} max={30} step={1} onChange={setTerm} />
@@ -26,10 +26,10 @@ export function LendEstimator() {
           same rate, and no fees are compounded. Real earnings depend on demand.
         </p>
       </div>
-      <div className="flex flex-col justify-between gap-8 rounded-[22px] bg-night p-7 text-white">
+      <div className="flex flex-col justify-between gap-8 rounded-[20px] bg-night p-6 text-white md:p-7">
         <div>
           <div className="text-sm text-white/50">Estimated yearly return</div>
-          <div className="mt-2 text-[clamp(44px,6vw,72px)] font-medium leading-none tracking-[-0.045em] num">
+          <div className="mt-2 text-[clamp(36px,4.4vw,54px)] font-medium leading-none tracking-[-0.045em] num">
             {num(apr * 100, 3)}<span className="text-[0.5em] text-white/50">%</span>
           </div>
           <div className="mt-3 text-white/70 num">≈ {num(yearly, 4)} SOL a year on {num(deposit)} SOL</div>
@@ -54,7 +54,7 @@ function Slider({ label, value, unit, min, max, step, onChange }: {
     <label className="block">
       <div className="flex items-baseline justify-between">
         <span className="text-[15px] text-muted">{label}</span>
-        <span className="text-2xl font-medium tracking-[-0.03em] num">{value} <span className="text-base text-subtle">{unit}</span></span>
+        <span className="text-xl font-medium tracking-[-0.03em] num">{value} <span className="text-base text-subtle">{unit}</span></span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))}
         className="range mt-3 w-full" style={{ ["--p" as string]: `${pct}%` }} />

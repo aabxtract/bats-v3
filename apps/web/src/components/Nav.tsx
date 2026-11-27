@@ -9,7 +9,7 @@ const LINKS = [
   { href: "/lend", label: "Lend" },
   { href: "/launch", label: "Launch" },
 ];
-const MARKETING = ["/", "/docs", "/lend"];
+const MARKETING = ["/", "/docs"];
 
 export function BatMark({ className = "h-5 w-5" }: { className?: string }) {
   return (

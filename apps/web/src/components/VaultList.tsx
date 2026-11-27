@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { isAddress } from "@solana/kit";
 import * as B from "@bats/sdk";
 import { b64, listVaults, num, prices, rpc, sol, short, tokenMeta, type TokenMeta } from "@/lib/solana";
 import { TokenAvatar } from "./TokenAvatar";
@@ -53,9 +54,9 @@ export function VaultList() {
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="display text-[28px]">Tokens with a floor</h2>
+        <h1 className="text-[28px] font-medium tracking-[-0.03em]">Borrow</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <input className="input h-11 w-60 rounded-full py-0 text-[15px]" placeholder="Filter by name or ticker" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter tokens" />
+          <input className="input h-11 w-72 rounded-full py-0 text-[15px]" placeholder="Search, or paste any mint" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter tokens" />
           <div className="flex gap-1 rounded-full bg-frame p-1 text-sm">
             {([["backing", "Backing"], ["ratio", "Floor ÷ price"], ["debt", "On loan"]] as [Sort, string][]).map(([k, l]) => (
               <button key={k} onClick={() => setSort(k)} className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${sort === k ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>{l}</button>
@@ -72,7 +73,14 @@ export function VaultList() {
         {!shown ? (
           <div className="space-y-3 p-6">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-panel" />)}</div>
         ) : shown.length === 0 ? (
-          <p className="p-10 text-center text-muted">{rows?.length ? "No token matches that filter." : "No tokens yet. Paste a mint above to attach the first floor."}</p>
+          isAddress(q.trim()) ? (
+            <Link href={`/t/${q.trim()}`} className="flex items-center justify-between gap-4 p-6 transition-colors hover:bg-panel">
+              <span><span className="block font-medium">{short(q.trim())}</span><span className="text-sm text-subtle">No floor yet: open it to attach one, or trade it.</span></span>
+              <span className="rounded-full bg-fg px-4 py-2 text-sm font-medium text-white">Open →</span>
+            </Link>
+          ) : (
+            <p className="p-10 text-center text-muted">{rows?.length ? "No token matches. Paste a mint address to open any token." : "No tokens yet. Paste a mint address to attach the first floor."}</p>
+          )
         ) : (
           <ul className="divide-y divide-line-2">
             {shown.map((r) => (

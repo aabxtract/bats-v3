@@ -10,7 +10,7 @@ const floorOf = (s: S) => (s.vault + s.debt) / s.supply;
 type Action = "back" | "redeem" | "borrow" | "settle";
 const ACTIONS: { k: Action; label: string; what: string }[] = [
   { k: "back", label: "Back it", what: "Someone adds 10 SOL. More SOL behind the same supply." },
-  { k: "redeem", label: "Cash out", what: "A holder cashes out 50,000 tokens at the floor. The 2% fee stays in the vault." },
+  { k: "redeem", label: "Cash out", what: "A holder cashes out 50,000 tokens at the floor, minus 2%. 1.5% of it stays in the vault." },
   { k: "borrow", label: "Borrow", what: "A holder locks 100,000 tokens and borrows 90% of their floor value. The 1% fee stays in." },
   { k: "settle", label: "Loan expires", what: "The loan isn't repaid. The locked tokens are burned, the debt is written off." },
 ];
@@ -19,7 +19,7 @@ function apply(s: S, a: Action): S {
   const f = floorOf(s);
   switch (a) {
     case "back": return { ...s, vault: s.vault + 10 };
-    case "redeem": { const t = 50_000; return { ...s, vault: s.vault - t * f * 0.98, supply: s.supply - t }; }
+    case "redeem": { const t = 50_000; return { ...s, vault: s.vault - t * f * 0.985, supply: s.supply - t }; }
     case "borrow": { const c = 100_000, p = c * f * 0.9; return { ...s, vault: s.vault - p * 0.99, debt: s.debt + p, loan: { principal: p, collateral: c } }; }
     case "settle": return s.loan ? { ...s, debt: s.debt - s.loan.principal, supply: s.supply - s.loan.collateral, loan: null } : s;
   }
