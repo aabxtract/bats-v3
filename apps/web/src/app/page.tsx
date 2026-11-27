@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { IS_DEVNET } from "@/lib/env";
 import { HomeStats } from "@/components/HomeStats";
 import { Walkthrough } from "@/components/Walkthrough";
 import { CoinCloud, EdgeCoins } from "@/components/CoinCloud";
@@ -41,7 +42,11 @@ export default function Landing() {
       {/* hero */}
       <section className="grid items-center gap-10 pb-16 pt-10 md:pt-16 lg:min-h-[min(calc(100vh-64px),760px)] lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pb-20">
         <div className="focus-in">
-          <span className="tag"><span className="dot dot-live" /> Live on devnet · mainnet soon</span>
+          {IS_DEVNET ? (
+            <Link href="/points" className="tag transition-colors hover:border-fg/30"><span className="dot dot-live" /> Live on devnet · earn points for launch <span aria-hidden>→</span></Link>
+          ) : (
+            <span className="tag"><span className="dot dot-live" /> Live on devnet · mainnet soon</span>
+          )}
           <h1 className="headline mt-6 text-[clamp(2.25rem,4.4vw,3.4rem)]">
             Borrow, lend and launch. <span>Privately, on Solana.</span>
           </h1>

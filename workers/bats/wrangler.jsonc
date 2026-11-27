@@ -18,7 +18,11 @@
     "PAYOUT_MIN_SOL": "0.01",
     "PAYOUT_RESERVE_SOL": "0.05",
     // Public web app URL for bot links (apps/web on Cloudflare).
-    "SITE_URL": "https://devnet.usebats.xyz"
+    "SITE_URL": "https://devnet.usebats.xyz",
+    // Devnet points campaign: on-chain actions from this time (2026-11-27 00:00 UTC) earn points.
+    // Not set under env.mainnet, so mainnet has no points API.
+    "POINTS_START": "1795737600",
+    "TELEGRAM_BOT_USERNAME": "BATSpad_bot"
   },
   "observability": { "enabled": true },
   // MAINNET: deploy only by hand (`wrangler deploy --env mainnet`) after the runbook in MAINNET.md.

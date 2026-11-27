@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Logo } from "./Nav";
+import { IS_DEVNET } from "@/lib/env";
 
 const COLS: [string, [string, string][]][] = [
-  ["Product", [["Borrow", "/borrow"], ["Lend", "/lend"], ["Launch a token", "/launch"], ["Creators", "/creator"]]],
+  ["Product", [["Borrow", "/borrow"], ["Lend", "/lend"], ["Launch a token", "/launch"], ["Creators", "/creator"], ...(IS_DEVNET ? [["Devnet points", "/points"] as [string, string]] : [])]],
   ["Docs", [["Documentation", "/docs"], ["How the floor works", "/docs#how-the-floor-works"], ["Privacy", "/docs#privacy"], ["Risks", "/docs#risks"]]],
   ["Community", [["X (Twitter)", "https://x.com/bats_protocol"], ["Telegram bot", "https://t.me/BATSpad_bot"]]],
 ];

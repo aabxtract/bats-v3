@@ -3,11 +3,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WalletButton } from "./WalletButton";
+import { IS_DEVNET } from "@/lib/env";
 
 const LINKS = [
   { href: "/borrow", label: "Borrow" },
   { href: "/lend", label: "Lend" },
   { href: "/launch", label: "Launch" },
+  // Devnet season: testers earn points toward launch rewards.
+  ...(IS_DEVNET ? [{ href: "/points", label: "Points" }] : []),
 ];
 const MARKETING = ["/", "/docs"];
 
@@ -46,6 +49,7 @@ export function Nav() {
     <Link key={l.href} href={l.href} onClick={() => setOpen(false)}
       className={`text-[15px] transition-colors ${active(l.href) ? "font-medium text-fg" : "text-muted hover:text-fg"}`}>
       {l.label}
+      {l.href === "/points" && <span className="ml-1.5 inline-block h-1.5 w-1.5 -translate-y-0.5 rounded-full bg-orange" />}
     </Link>
   );
   return (

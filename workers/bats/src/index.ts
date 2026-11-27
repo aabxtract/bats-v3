@@ -23,7 +23,12 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
   SITE_URL: string;
+  /** Devnet points campaign start (unix seconds) and the bot's username; unset on mainnet = points off. */
+  POINTS_START?: string;
+  TELEGRAM_BOT_USERNAME?: string;
 }
+
+const pointsStart = (env: Env) => (env.POINTS_START ? Number(env.POINTS_START) : undefined);
 
 async function index(env: Env, reason: string) {
   const r = await catchUp(env.RPC_URL, D.d1(env.DB), Number(env.INDEX_BATCH ?? 20));
@@ -50,12 +55,13 @@ export default {
       const ok = !!env.TELEGRAM_BOT_TOKEN && !!env.TELEGRAM_WEBHOOK_SECRET && req.headers.get("x-telegram-bot-api-secret-token") === env.TELEGRAM_WEBHOOK_SECRET;
       if (!ok) return new Response("unauthorized", { status: 401 });
       const update = await req.json().catch(() => ({}));
-      ctx.waitUntil(onUpdate({ db: D.d1(env.DB), site: env.SITE_URL, token: env.TELEGRAM_BOT_TOKEN! }, update as never).catch((e) => console.error("telegram:", (e as Error).message)));
+      ctx.waitUntil(onUpdate({ db: D.d1(env.DB), site: env.SITE_URL, token: env.TELEGRAM_BOT_TOKEN!, pointsStart: pointsStart(env) }, update as never).catch((e) => console.error("telegram:", (e as Error).message)));
       return new Response("ok");
     }
     return handleApi(req, {
       db: D.d1(env.DB),
       webhookSecret: env.HELIUS_WEBHOOK_SECRET ?? "",
+      points: pointsStart(env) !== undefined ? { start: pointsStart(env)!, bot: env.TELEGRAM_BOT_USERNAME ?? "BATSpad_bot" } : undefined,
       trigger: () => ctx.waitUntil(index(env, "webhook").catch((e) => console.error("webhook index failed:", (e as Error).message))),
     });
   },

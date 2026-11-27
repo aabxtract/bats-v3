@@ -9,6 +9,7 @@ export const COMMANDS = [
   { command: "borrow", description: "Borrow against a token: /borrow TICKER" },
   { command: "launch", description: "Launch a token with a floor: /launch TICKER Name" },
   { command: "claim", description: "Creator earnings" },
+  { command: "points", description: "Your devnet points and rank" },
   { command: "help", description: "What I can do" },
 ];
 
@@ -21,6 +22,7 @@ const HELP = [
   "/borrow TICKER: borrow up to 90% of floor value",
   "/launch TICKER Name: launch a token with a floor from its first trade",
   "/claim: creator earnings",
+  "/points: your devnet points and rank",
 ].join("\n");
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -47,14 +49,48 @@ export async function findVault(db: D.Db, q: string): Promise<VaultRow | null> {
 const sol = (l: string | bigint) => (Number(l) / 1e9).toLocaleString("en-US", { maximumFractionDigits: 4 });
 const label = (v: VaultRow) => (v.symbol ? `$${esc(v.symbol)}` : `${v.mint.slice(0, 4)}…${v.mint.slice(-4)}`);
 
-export interface BotCtx { db: D.Db; site: string }
+export interface BotCtx {
+  db: D.Db;
+  site: string;
+  /** Devnet points campaign start (unix seconds); unset = points off. */
+  pointsStart?: number;
+}
+export interface TgUser { id: number; is_bot?: boolean; username?: string }
+
+const LINK_FAIL: Record<string, string> = {
+  unknown_code: "That link has expired or is wrong. Open it again from the Points page on the site.",
+  wallet_linked: "That wallet is already linked to a different Telegram account.",
+  telegram_linked: "Your Telegram account is already linked to another wallet. One wallet per Telegram account.",
+};
 
 /** Reply text (HTML) for a message, or null to stay quiet. */
-export async function handle(ctx: BotCtx, text: string | undefined): Promise<string | null> {
+export async function handle(ctx: BotCtx, text: string | undefined, from?: TgUser): Promise<string | null> {
   const p = parseCommand(text);
   if (!p) return null;
   const { cmd, args } = p;
   const site = ctx.site.replace(/\/$/, "");
+
+  // Points: "/start link_CODE" comes from the site's "Link Telegram" button.
+  if (cmd === "start" && args[0]?.startsWith("link_")) {
+    if (ctx.pointsStart === undefined) return "Points aren't running right now.";
+    if (!from || from.is_bot) return null;
+    const r = await D.linkTelegram(ctx.db, args[0].slice(5), from.id, from.username ?? null, Math.floor(Date.now() / 1000));
+    if (!r.ok) return LINK_FAIL[r.reason];
+    return `Linked to wallet <code>${r.wallet}</code>. Your devnet actions now earn points.\nTrack them: ${site}/points\nCheck any time with /points.`;
+  }
+  if (cmd === "points") {
+    if (ctx.pointsStart === undefined) return "Points aren't running right now.";
+    const me = from ? await D.participantByTelegram(ctx.db, from.id) : null;
+    if (!me) return `Join the devnet points campaign on the site, then link this Telegram account: ${site}/points`;
+    const board = await D.leaderboard(ctx.db, ctx.pointsStart);
+    const i = board.findIndex((x) => x.wallet === me.wallet);
+    const sc = board[i];
+    return [
+      `<b>${(sc?.total ?? 0).toLocaleString("en-US")} points</b>${i >= 0 ? ` · rank #${i + 1} of ${board.length}` : ""}`,
+      `Wallet <code>${me.wallet.slice(0, 4)}…${me.wallet.slice(-4)}</code>`,
+      `Invite friends: ${site}/points?ref=${me.ref_code}`,
+    ].join("\n");
+  }
   const notFound = (q: string) =>
     `No BATS floor for <b>${esc(q)}</b> yet. Anyone can attach one: ${site}/` + (MINT.test(q) ? `t/${q}` : "");
 
@@ -114,9 +150,9 @@ export async function tg(token: string, method: string, body: unknown) {
 }
 
 /** Handle one webhook update; always resolves (Telegram retries on non-200). */
-export async function onUpdate(ctx: BotCtx & { token: string }, update: { message?: { chat: { id: number }; text?: string; message_id: number } }) {
+export async function onUpdate(ctx: BotCtx & { token: string }, update: { message?: { chat: { id: number }; text?: string; message_id: number; from?: TgUser } }) {
   const m = update.message;
   if (!m) return;
-  const reply = await handle(ctx, m.text).catch((e) => `Something went wrong: ${esc((e as Error).message)}`);
+  const reply = await handle(ctx, m.text, m.from).catch((e) => `Something went wrong: ${esc((e as Error).message)}`);
   if (reply) await tg(ctx.token, "sendMessage", { chat_id: m.chat.id, text: reply, parse_mode: "HTML", reply_to_message_id: m.message_id, link_preview_options: { is_disabled: true } });
 }
