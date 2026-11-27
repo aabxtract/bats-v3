@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
 
-export const SPIN_MS = 3000;
+export const SPIN_MS = 1400;
 
 /**
  * Runs one group of coins: every `every` ms exactly one coin flips, following `order` (a sequence chosen so consecutive

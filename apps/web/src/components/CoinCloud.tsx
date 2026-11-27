@@ -3,28 +3,27 @@ import { C } from "@/lib/coins";
 import { FlipCoin, SPIN_MS, useFlipScheduler } from "./FlipCoin";
 
 const MEMES = [C.bonk, C.popcat, C.pengu, C.moodeng];
-const STOCKS = [C.nvdax, C.tslax, C.aaplx, C.spyx];
+const STOCKS = [C.nvdax, C.tslax, C.aaplx, C.spyx, C.googlx, C.metax, C.amznx, C.qqqx];
 const CASH = [C.sol, C.usdc];
-// One coin at a time: a slow spin, then a pause before the next coin (on the far side of the group) turns.
+// One coin at a time: a spin, then a pause before the next coin (on the far side of the group) turns.
 const EVERY = SPIN_MS + 2500;
 
 /**
- * A 6-step cycle starting at `start`: memes and stocks alternate, walking through the whole set, and SOL/USDC appears
- * once, at a position that differs from coin to coin, so at most two coins ever show cash at the same moment.
+ * Every coin has a home image and alternates: home -> away -> home -> away...
+ * A meme's "away" is only ever a stock, SOL or USDC, and a stock's is a meme, SOL or USDC,
+ * so a meme never turns straight into another meme.
  */
-function cycleFor(start: string, i: number): string[] {
-  const memes = MEMES as readonly string[], stocks = STOCKS as readonly string[];
-  const out = [start];
-  let meme = memes.includes(start);
-  let m = memes.indexOf(start), st = stocks.indexOf(start);
-  const cashAt = 1 + (i % 5);
-  for (let j = 1; j < 6; j++) {
-    if (j === cashAt) { out.push(CASH[i % 2]); continue; }
-    meme = !meme;
-    if (meme) { m = (m + 1 + (i % 3)) % 4; if (memes[m] === start) m = (m + 1) % 4; out.push(memes[m]); }
-    else { st = (st + 1 + (i % 3)) % 4; if (stocks[st] === start) st = (st + 1) % 4; out.push(stocks[st]); }
-  }
-  return out;
+function cycleFor(home: string, i: number): string[] {
+  const isMeme = (MEMES as readonly string[]).includes(home);
+  const others: readonly string[] = isMeme ? STOCKS : MEMES;
+  const aways = [
+    others[(i * 3) % others.length],
+    CASH[i % 2],
+    others[(i * 3 + 1) % others.length],
+    CASH[(i + 1) % 2],
+    others[(i * 3 + 2) % others.length],
+  ].filter((x) => x !== home);
+  return aways.flatMap((a) => [home, a]);
 }
 
 // Flip order hops across the group so consecutive flips are never neighbours:
