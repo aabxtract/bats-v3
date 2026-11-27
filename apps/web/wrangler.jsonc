@@ -19,8 +19,10 @@
   "kv_namespaces": [{ "binding": "BATS_KV", "id": "8a465082b3074fc8bd90ab49c3044070" }],
   // Server-side settings for /api/launch (public values; devnet).
   "vars": {
-    "DBC_CONFIG": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs",
-    "PUBLIC_SITE_URL": "https://devnet.usebats.xyz"
+    "DBC_CONFIG": "D8XUuP48zGhPV4V2weQANziAAXiGYy7cwXahfUpWXYMs,D9A9hP22UbQTFzUgqAdANvSmiNZBHivnzuB8uMSxiBXC",
+    "PUBLIC_SITE_URL": "https://devnet.usebats.xyz",
+    // Public address of the keeper (owns graduated pools' locked LP; used to find a token's DAMM v2 pool)
+    "KEEPER_PUBLIC_KEY": "DNjv2E4WPQDB1JxqkN4JH52E3UJdE5cLcB7oo5rtHAJp"
   },
   // MAINNET (manual deploy, see MAINNET.md). Secrets with `--env mainnet`: RPC_URL, LAUNCH_AUTHORITY_KEY.
   "env": {
@@ -30,7 +32,8 @@
       "kv_namespaces": [{ "binding": "BATS_KV", "id": "8a465082b3074fc8bd90ab49c3044070" }],
       "vars": {
         "DBC_CONFIG": "SET_AFTER_MAINNET_DBC_CONFIG",
-        "PUBLIC_SITE_URL": "https://usebats.xyz"
+        "PUBLIC_SITE_URL": "https://usebats.xyz",
+        "KEEPER_PUBLIC_KEY": "G3jT8bgbj46iprJpMsPY8dZ7v7uV5vYJTMGv1FwVPM5G"
       }
     }
   }

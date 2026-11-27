@@ -237,6 +237,9 @@ importers:
       '@lightprotocol/hasher.rs':
         specifier: 0.2.1
         version: 0.2.1
+      '@meteora-ag/cp-amm-sdk':
+        specifier: 1.5.1
+        version: 1.5.1(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)
       '@meteora-ag/dynamic-bonding-curve-sdk':
         specifier: 1.5.13
         version: 1.5.13(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)
@@ -249,6 +252,9 @@ importers:
       '@solana/react':
         specifier: ^8.6.0
         version: 8.6.0(@solana/kit@8.6.0(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0))(@tanstack/react-query@5.108.4(@types/react@19.3.0)(react@19.3.0))(fastestsmallesttextencoderdecoder@1.0.22)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(swr@2.5.1(react@19.3.0))(typescript@5.9.3)
+      '@solana/spl-token':
+        specifier: ^0.4.15
+        version: 0.4.15(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)
       '@solana/wallet-standard-features':
         specifier: ^1.5.0
         version: 1.5.0
@@ -261,6 +267,9 @@ importers:
       '@wallet-standard/react':
         specifier: ^1.0.3
         version: 1.0.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      bn.js:
+        specifier: ^5.2.5
+        version: 5.2.5
       bs58:
         specifier: ^6.0.0
         version: 6.0.0
@@ -280,6 +289,9 @@ importers:
       '@tailwindcss/turbopack':
         specifier: 4.3.3
         version: 4.3.3
+      '@types/bn.js':
+        specifier: ^5.2.0
+        version: 5.2.0
       '@types/node':
         specifier: ^20
         version: 20.19.43
