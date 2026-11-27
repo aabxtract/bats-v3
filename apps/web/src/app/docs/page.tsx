@@ -153,7 +153,7 @@ export default function Docs() {
           <li><strong>The rest of the fee share</strong> (100% minus the floor share), collected by the BATS keeper and paid to your wallet automatically once it reaches 0.01 SOL.</li>
           <li><strong>0.5% of every loan</strong> taken against the token, paid to your wallet on-chain at the moment the loan opens.</li>
         </ol>
-        <p>Your balance and every payout are on the <Link href="/creator">creators page</Link> and the <Link href="/ledger">public ledger</Link>.</p>
+        <p>Your balance and every payout are on the <Link href="/creator">creators page</Link> and the keeper wallet&apos;s on-chain history.</p>
 
         <h2 id="fees">Fees</h2>
         <table>
@@ -213,7 +213,7 @@ export default function Docs() {
           <li><strong>The program is unaudited.</strong> The per-vault cap limits what a bug could cost. Don&apos;t put in more than you can lose.</li>
           <li><strong>Liquidity, not price, is the limit on redeems.</strong> If much of a vault is on loan, large redeems may wait for repayments or expiries.</li>
           <li><strong>Floors on large-supply tokens start very small.</strong> Judge a floor by its ratio to price and how fast it grows.</li>
-          <li><strong>Launch fee routing trusts the BATS keeper</strong> to forward fees. Every claim, deposit and payout is on the <Link href="/ledger">public ledger</Link>.</li>
+          <li><strong>Launch fee routing trusts the BATS keeper</strong> to forward fees. Every claim, deposit and payout is on the keeper wallet&apos;s on-chain history.</li>
           <li><strong>Privacy is partial:</strong> loans stay public; privacy covers what happens after the ring deposit.</li>
         </ul>
 
@@ -226,7 +226,7 @@ export default function Docs() {
           </tbody>
         </table>
         <div className="not-prose mt-12 flex flex-wrap gap-4">
-          <Link href="/app" className="btn btn-auto px-6">Try it on devnet →</Link>
+          <Link href="/borrow" className="btn btn-auto px-6">Try it on devnet →</Link>
           <Link href="/launch" className="btn btn-ghost btn-auto px-6">Launch a token</Link>
         </div>
       </article>

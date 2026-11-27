@@ -54,7 +54,7 @@ export default function CreatorPage() {
             <div className="label">Fee share held for you</div>
             <div className="font-mono text-3xl text-blue">{sol(owed, 6)} SOL</div>
           </div>
-          <p className="max-w-xs text-right text-xs text-subtle">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is on the public ledger.</p>
+          <p className="max-w-xs text-right text-xs text-subtle">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is an on-chain transaction you can check.</p>
         </div>
       )}
       {account && (

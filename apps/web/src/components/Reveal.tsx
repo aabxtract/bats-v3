@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 export function Reveal() {
   const path = usePathname();
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || new URLSearchParams(location.search).get("reveal") === "0") return;
     const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
     const io = new IntersectionObserver(
       (entries) => {

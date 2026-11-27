@@ -3,12 +3,11 @@ import { LaunchForm } from "@/components/LaunchForm";
 
 export default function LaunchPage() {
   return (
-    <div className="grid items-start gap-10 pt-10 lg:grid-cols-[1fr_440px]">
+    <div className="grid items-start gap-12 pb-10 pt-12 md:pt-20 lg:grid-cols-[1fr_460px] lg:gap-16">
       <div className="space-y-8">
-        <span className="tag text-blue">Launchpad</span>
         <span className="tag tag-orange">Launch</span>
-        <h1 className="display text-[clamp(32px,3.6vw,46px)]">Launch a meme that&apos;s <span className="text-orange">worth more</span></h1>
-        <p className="text-lg text-muted">
+        <h1 className="headline text-[clamp(2.5rem,5vw,4rem)]">Launch a meme. <span>With a floor from trade one.</span></h1>
+        <p className="text-lg leading-relaxed text-muted md:text-xl">
           Your token goes out on a Meteora bonding curve, and its BATS floor vault is created in the same transaction. A share
           of every trade&apos;s fee flows into the floor, so it rises with volume. Holders can redeem or borrow from day one.
         </p>
@@ -18,8 +17,8 @@ export default function LaunchPage() {
             ["~85 SOL", "raised to graduate to DAMM v2"],
             ["20–100%", "of fees to the floor, your call"],
           ].map(([big, small]) => (
-            <div key={big} className="card card-flat">
-              <div className="font-mono text-2xl font-medium text-blue">{big}</div>
+            <div key={big} className="rounded-[18px] bg-panel p-5">
+              <div className="text-[28px] font-medium tracking-[-0.03em] num">{big}</div>
               <div className="mt-1 text-sm text-muted">{small}</div>
             </div>
           ))}

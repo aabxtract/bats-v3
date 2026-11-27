@@ -5,13 +5,11 @@ import { usePathname } from "next/navigation";
 import { WalletButton } from "./WalletButton";
 
 const LINKS = [
-  { href: "/app", label: "Tokens" },
+  { href: "/borrow", label: "Borrow" },
+  { href: "/lend", label: "Lend" },
   { href: "/launch", label: "Launch" },
-  { href: "/creator", label: "Creators" },
-  { href: "/ledger", label: "Ledger" },
-  { href: "/docs", label: "Docs" },
 ];
-const MARKETING = ["/", "/docs"];
+const MARKETING = ["/", "/docs", "/lend"];
 
 export function BatMark({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -43,10 +41,10 @@ export function Nav() {
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
-  const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/app" && path.startsWith("/t/"));
+  const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/borrow" && path.startsWith("/t/"));
   const link = (l: (typeof LINKS)[number]) => (
     <Link key={l.href} href={l.href} onClick={() => setOpen(false)}
-      className={`text-sm transition-colors ${active(l.href) ? "text-fg" : "text-muted hover:text-fg"}`}>
+      className={`text-[15px] transition-colors ${active(l.href) ? "font-medium text-fg" : "text-muted hover:text-fg"}`}>
       {l.label}
     </Link>
   );
@@ -55,21 +53,21 @@ export function Nav() {
       <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-6 px-5 md:px-8 lg:px-12">
         <div className="flex items-center gap-10">
           <Link href="/" onClick={() => setOpen(false)}><Logo /></Link>
-          <nav className="hidden items-center gap-7 lg:flex">{LINKS.map(link)}</nav>
+          <nav className="hidden items-center gap-8 md:flex">{LINKS.map(link)}</nav>
         </div>
         <div className="flex items-center gap-3">
           {marketing ? (
-            <Link href="/app" className="btn btn-auto h-10 min-h-0 px-4 py-0 text-sm">Launch app <span aria-hidden>→</span></Link>
+            <Link href="/borrow" className="btn btn-auto h-10 min-h-0 px-5 py-0 text-sm">Open app <span aria-hidden>→</span></Link>
           ) : (
             <WalletButton />
           )}
-          <button className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white lg:hidden"
+          <button className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white md:hidden"
             aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
             <span className="text-base leading-none">{open ? "×" : "≡"}</span>
           </button>
         </div>
       </div>
-      {open && <nav className="flex flex-col gap-4 px-5 pb-5 pt-2 lg:hidden">{LINKS.map(link)}</nav>}
+      {open && <nav className="flex flex-col gap-4 px-5 pb-5 pt-2 md:hidden">{LINKS.map(link)}</nav>}
     </header>
   );
 }

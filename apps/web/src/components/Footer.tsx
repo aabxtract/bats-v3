@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Logo } from "./Nav";
 
 const COLS: [string, [string, string][]][] = [
-  ["Product", [["Tokens", "/app"], ["Launch a token", "/launch"], ["Creators", "/creator"], ["Public ledger", "/ledger"]]],
-  ["Learn", [["Docs", "/docs"], ["How the floor works", "/docs#how-the-floor-works"], ["Privacy", "/docs#privacy"], ["Risks", "/docs#risks"]]],
+  ["Product", [["Borrow", "/borrow"], ["Lend", "/lend"], ["Launch a token", "/launch"], ["Creators", "/creator"]]],
+  ["Docs", [["Documentation", "/docs"], ["How the floor works", "/docs#how-the-floor-works"], ["Privacy", "/docs#privacy"], ["Risks", "/docs#risks"]]],
   ["Community", [["Telegram bot", "https://t.me/BATSpad_bot"]]],
 ];
 
@@ -13,7 +13,7 @@ export function Footer() {
       <div className="mx-auto grid w-full max-w-[1280px] gap-12 px-5 pb-10 pt-16 md:grid-cols-[1.3fr_2fr] md:px-8 lg:px-12">
         <div className="space-y-4">
           <Logo />
-          <p className="max-w-xs text-sm leading-relaxed">Launch, trade and borrow privately on Solana. Memes that are worth more and do more.</p>
+          <p className="max-w-xs text-sm leading-relaxed">Borrow, lend and launch privately on Solana. Memes that are worth more and do more.</p>
         </div>
         <nav className="grid grid-cols-3 gap-6">
           {COLS.map(([h, links]) => (

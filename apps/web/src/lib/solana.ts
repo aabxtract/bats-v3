@@ -12,9 +12,25 @@ const b64enc = getBase64Encoder();
 export const b64 = (s: string) => b64enc.encode(s) as Uint8Array;
 
 export const LAMPORTS = 1_000_000_000;
+/**
+ * Plain decimal with `sig` significant digits and every zero written out: 1.828e-11 -> "0.00000000001828".
+ * Never scientific notation. Numbers >= 1 get thousands separators.
+ */
+export function num(n: number, sig = 4): string {
+  if (!Number.isFinite(n) || n === 0) return "0";
+  const a = Math.abs(n);
+  if (a >= 1) return n.toLocaleString("en-US", { maximumFractionDigits: Math.max(0, sig - 1 - Math.floor(Math.log10(a))) });
+  const decimals = Math.min(40, sig - 1 - Math.floor(Math.log10(a)));
+  let s = a.toFixed(Math.min(100, decimals));
+  if (s.includes("e")) s = a.toLocaleString("en-US", { maximumFractionDigits: 20, useGrouping: false });
+  s = s.replace(/0+$/, "").replace(/\.$/, "");
+  return (n < 0 ? "-" : "") + s;
+}
+/** Lamports as SOL: `digits` decimals normally, but tiny non-zero amounts keep their significant digits instead of showing 0. */
 export function sol(l: bigint | number, digits = 4) {
   const n = Number(l) / LAMPORTS;
-  return n.toLocaleString(undefined, { maximumFractionDigits: digits });
+  if (n !== 0 && Math.abs(n) < 10 ** -digits) return num(n, 3);
+  return n.toLocaleString("en-US", { maximumFractionDigits: digits });
 }
 export function short(a: string) {
   return `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -27,7 +43,9 @@ export function parseUnits(s: string, decimals: number): bigint {
   return BigInt(i || "0") * 10n ** BigInt(decimals) + BigInt((f + "0".repeat(decimals)).slice(0, decimals) || "0");
 }
 export function formatUnits(n: bigint, decimals: number, digits = 4) {
-  return (Number(n) / 10 ** decimals).toLocaleString(undefined, { maximumFractionDigits: digits });
+  const x = Number(n) / 10 ** decimals;
+  if (x !== 0 && Math.abs(x) < 10 ** -digits) return num(x, 3);
+  return x.toLocaleString("en-US", { maximumFractionDigits: digits });
 }
 
 export interface VaultListing { vault: Address; state: B.VaultState; lamports: bigint }

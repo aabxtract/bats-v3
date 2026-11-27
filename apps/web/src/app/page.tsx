@@ -1,256 +1,278 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { HomeStats } from "@/components/HomeStats";
 import { Walkthrough } from "@/components/Walkthrough";
-import { BatMark } from "@/components/Nav";
+import { HeroChart } from "@/components/HeroChart";
+import { FloorExplainer } from "@/components/FloorExplainer";
+import { LendEstimator } from "@/components/LendEstimator";
+import { PrivateCard } from "@/components/PrivateCard";
 
-const BUILT_WITH = ["Solana", "Meteora", "Jupiter", "Helius Privacy Rings", "Pinocchio", "Cloudflare"];
-
-const FAQ = [
-  ["What is BATS?", "A launchpad and floor protocol on Solana. Every BATS token has a vault of SOL behind it: holders can cash out at the floor any time, or borrow against it without liquidations."],
-  ["What does “private” mean here?", "Privacy runs on Helius Privacy Rings. You can send a loan straight into a private balance and back floors from one, so what happens to that SOL afterwards stays private. The loan itself and trades stay public."],
-  ["Can the floor go down?", "No. Every action either adds SOL, removes tokens, or pays out less than the floor. A simulation test runs about 100,000 random actions through the program's math to check it."],
-  ["What happens if I don't repay a loan?", "You keep the SOL. After the loan expires, anyone can settle it, which burns your locked tokens and raises the floor for everyone else."],
-  ["What fees will I pay?", "2% when you redeem or borrow, part of which stays in the vault and lifts the floor. No interest on loans and no fee on trades."],
-  ["Is it audited?", "Not yet. That's why each vault has a backing cap at launch, raised in steps. Read the risks in the docs first."],
+const BRANDS = [
+  { name: "Solana", src: "/brands/solana.webp" },
+  { name: "pump.fun", src: "/brands/pump.webp" },
+  { name: "Meteora", src: "/brands/meteora.webp" },
+  { name: "Helius Privacy Rings", src: "/brands/helius.svg" },
+  { name: "Jupiter", src: "/brands/jupiter.webp" },
 ];
 
-function Section({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section data-reveal="" className={`py-20 md:py-28 ${className}`}>{children}</section>;
+const FAQ = [
+  ["What is a floor?", "The price you can always cash out at. Every BATS token has a vault of SOL behind it, and anyone holding the token can sell it back to the vault at the floor, any time, whatever the market does."],
+  ["Can the floor go down?", "No. Every action either adds SOL, removes tokens, or pays out less than the floor. Try it yourself in the vault above."],
+  ["What happens if I don't repay a loan?", "You keep what you borrowed. After the loan expires, its locked tokens are burned, which raises the floor for everyone else."],
+  ["How do lenders earn?", "Lending pools are being built. Lenders will deposit SOL into a token's pool and earn a share of the fee on every loan it funds. Unpaid loans are covered by cashing the collateral out at the floor."],
+  ["What does “private” mean here?", "Privacy runs on Helius Privacy Rings. Loans can pay out into a private balance, and you can back floors from one. The loan itself and trades stay public; what you do with the SOL afterwards doesn't."],
+  ["Is it audited?", "Not yet. Each vault has a backing cap at launch, raised in steps. Read the risks in the docs first."],
+];
+
+function Section({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
+  return <section id={id} data-reveal="" className={`py-24 md:py-36 ${className}`}>{children}</section>;
+}
+function Heading({ eyebrow, title, sub, className = "" }: { eyebrow: string; title: string; sub?: string; className?: string }) {
+  return (
+    <div className={`max-w-3xl ${className}`}>
+      <div className="eyebrow text-[13px]">{eyebrow}</div>
+      <h2 className="display mt-4 text-[clamp(34px,4vw,54px)]">{title}</h2>
+      {sub && <p className="mt-5 text-lg leading-relaxed text-muted md:text-xl">{sub}</p>}
+    </div>
+  );
 }
 
 export default function Landing() {
   return (
     <div>
       {/* hero */}
-      <section className="grid items-center gap-6 pb-10 pt-10 md:grid-cols-[1.08fr_1fr] md:pt-16">
+      <section className="grid items-center gap-14 pb-24 pt-12 md:pt-20 lg:min-h-[min(calc(100vh-64px),880px)] lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:pb-28">
         <div className="focus-in">
-          <span className="tag"><span className="dot dot-live" /> Live on devnet · mainnet soon</span>
-          <h1 className="headline mt-6 max-w-[600px]">
-            Launch, trade and borrow. <span>Privately, on Solana.</span>
+          <span className="tag text-[13px]"><span className="dot dot-live" /> Live on devnet · mainnet soon</span>
+          <h1 className="headline mt-7 text-[clamp(2.75rem,5.6vw,4.9rem)]">
+            Borrow, lend and launch. <span>Privately, on Solana.</span>
           </h1>
-          <p className="mt-5 max-w-[470px] text-[17px] leading-relaxed text-muted">
-            BATS gives your memes a SOL floor that only goes up, so they&apos;re worth more and do more.
+          <p className="mt-7 max-w-[540px] text-lg leading-relaxed text-muted md:text-xl">
+            Every BATS token has a floor: a price you can always cash out at, that only goes up. Borrow against it, lend
+            behind it, or launch a meme with one built in.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-6">
-            <Link href="/app" className="btn btn-auto h-12 px-6">Launch app <span aria-hidden>→</span></Link>
-            <Link href="/launch" className="link-arrow">Launch a token <span aria-hidden>→</span></Link>
+          <div className="mt-10 flex flex-wrap items-center gap-7">
+            <Link href="/borrow" className="btn btn-auto h-14 px-8 text-base">Open app <span aria-hidden>→</span></Link>
+            <Link href="/launch" className="link-arrow text-base">Launch a token <span aria-hidden>→</span></Link>
           </div>
-        </div>
-        <Mascot />
-      </section>
-
-      <div data-reveal="" className="rise pb-6">
-        <Walkthrough />
-      </div>
-
-      {/* built with */}
-      <div className="relative mt-16 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
-        <div className="marquee">
-          {[...BUILT_WITH, ...BUILT_WITH, ...BUILT_WITH, ...BUILT_WITH].map((n, i) => (
-            <span key={i} className="mx-8 whitespace-nowrap text-[15px] font-medium tracking-[-0.02em] text-[#a6a198]">{n}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* foundations */}
-      <Section>
-        <p className="statement max-w-[960px]">
-          Built for memes that want to last. <span>A launchpad, a market and a lender, working together around one number: the floor.</span>
-        </p>
-        <div className="mt-14 grid gap-5 md:grid-cols-3">
-          <Pillar n="01" k="Launch" title="Start with a floor." body="Your token goes out on a bonding curve with its floor vault created in the same transaction. A share of every trade's fee flows in.">
-            <LaunchArt />
-          </Pillar>
-          <Pillar n="02" k="Trade" title="Trade on the real market." body="Buy and sell from the token page: on the curve, then on its locked pool after graduation. Any other token routes through Jupiter.">
-            <TradeArt />
-          </Pillar>
-          <Pillar n="03" k="Borrow" title="Borrow, and keep it private." body="Borrow up to 90% of your tokens' floor value in SOL or USDC. No interest, no liquidations, straight to a private balance.">
-            <BorrowArt />
-          </Pillar>
-        </div>
-      </Section>
-
-      {/* the floor */}
-      <Section className="grid gap-12 md:grid-cols-[.85fr_1.4fr] md:gap-20">
-        <div className="md:sticky md:top-28 md:self-start">
-          <div className="eyebrow">Worth more</div>
-          <h2 className="display mt-3 text-[clamp(30px,3vw,39px)]">A floor that only goes up.</h2>
-          <p className="mt-4 max-w-sm text-muted">Every action leaves the floor where it was or higher. That&apos;s what makes a meme worth more than its chart.</p>
-          <Link href="/docs#how-the-floor-works" className="link-arrow mt-6">How the floor works <span aria-hidden>→</span></Link>
-        </div>
-        <div className="space-y-4">
-          <div className="card-sand rounded-[20px] border p-7 md:p-9">
-            <div className="text-sm text-muted">floor per token</div>
-            <div className="mt-4 font-mono text-lg md:text-2xl">
-              <span className="text-blue">SOL in the vault</span> <span className="text-subtle">+</span> <span className="text-orange">SOL on loan</span>
-              <div className="my-4 h-px bg-[#e2dcd0]" />
-              <span>total token supply</span>
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[["Backing", "Anyone adds SOL. The floor rises for every holder."], ["Redeem", "Burn tokens for SOL at the floor, minus 2%. The fee stays in."], ["Settle", "Expired loans burn their collateral. Less supply, higher floor."]].map(([h, b]) => (
-              <div key={h} className="card card-flat">
-                <div className="font-medium">{h}</div>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">{b}</p>
+          <div className="mt-12 grid max-w-[540px] grid-cols-3 gap-6 border-t border-line pt-8">
+            {[["90%", "max loan to floor value"], ["0%", "interest, ever"], ["0", "liquidations"]].map(([a, b]) => (
+              <div key={b}>
+                <div className="text-3xl font-medium tracking-[-0.04em] num md:text-4xl">{a}</div>
+                <div className="mt-1.5 text-sm text-muted">{b}</div>
               </div>
             ))}
           </div>
         </div>
+        <HeroChart />
+      </section>
+
+      {/* built on */}
+      <div className="py-6">
+        <p className="text-center text-sm text-subtle">Built on and works with</p>
+        <div className="relative mt-7 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
+          <div className="marquee">
+            {[...BRANDS, ...BRANDS, ...BRANDS, ...BRANDS].map((b, i) => (
+              <span key={i} className="mx-5 flex shrink-0 items-center gap-3 rounded-full border border-line bg-white py-2.5 pl-2.5 pr-6 grayscale transition hover:grayscale-0 md:mx-7">
+                <img src={b.src} alt="" className="h-9 w-9 rounded-full object-contain" />
+                <span className="whitespace-nowrap text-[17px] font-medium tracking-[-0.02em] text-ink-2">{b.name}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* product window */}
+      <Section>
+        <Heading eyebrow="The app" title="One place for your memes to do more." sub="Find a token, see its floor, then trade it, borrow against it or back it. Privately if you want." />
+        <div className="rise mt-14 md:mt-16" data-reveal=""><Walkthrough /></div>
       </Section>
 
-      {/* how borrowing works */}
+      {/* floor explainer */}
+      <Section id="floor">
+        <Heading eyebrow="What's a floor?" title="A price that only goes up. Try to break it."
+          sub="The floor is the SOL in a token's vault divided by its supply. Press the buttons: every action leaves it the same or higher." />
+        <div className="mt-14 md:mt-16"><FloorExplainer /></div>
+      </Section>
+
+      {/* pillars */}
+      <Section>
+        <Heading eyebrow="Borrow · Lend · Launch" title="Built around one number." />
+        <div className="mt-14 grid gap-6 md:mt-16 md:grid-cols-3">
+          <Pillar href="/borrow" n="01" k="Borrow" title="Borrow against your memes." body="Lock tokens, get up to 90% of their floor value in SOL, USDC or stocks. No interest, no liquidations." cta="Borrow"><BorrowArt /></Pillar>
+          <Pillar href="/lend" n="02" k="Lend" title="Earn on every loan." body="Deposit SOL into a token's lending pool and earn a share of each loan's fee. Being built: devnet first." cta="See lending"><LendArt /></Pillar>
+          <Pillar href="/launch" n="03" k="Launch" title="Launch with a floor." body="Your token starts on a bonding curve with its vault built in. Part of every trade's fee flows into the floor." cta="Launch a token"><LaunchArt /></Pillar>
+        </div>
+      </Section>
+
+      {/* private: dark band */}
+      <section data-reveal="" className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-night py-28 text-white md:py-40">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-16 px-5 md:px-8 lg:grid-cols-2 lg:px-12">
+          <div>
+            <div className="eyebrow text-[13px] text-white/40">Private</div>
+            <h2 className="display mt-4 text-[clamp(34px,4vw,54px)]">Your loans. Your business.</h2>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/60 md:text-xl">
+              BATS uses Helius Privacy Rings so the SOL from your loans, backing and creator payouts can move privately.
+            </p>
+            <ul className="mt-10 space-y-5">
+              {[
+                ["Private loans", "The loan pays straight into your private balance, in the same transaction."],
+                ["Private backing", "Back any token's floor from your private balance."],
+                ["Private creator payouts", "Launch fees and loan fees arrive privately, if you choose."],
+              ].map(([h, b]) => (
+                <li key={h} className="flex gap-4">
+                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-orange" />
+                  <span><span className="block text-lg font-medium">{h}</span><span className="mt-1 block text-white/55">{b}</span></span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-10 text-sm text-white/40">The loan itself and trades stay public. Stock payouts can&apos;t be private.</p>
+          </div>
+          <PrivateCard />
+        </div>
+      </section>
+
+      {/* lend */}
       <Section>
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <div className="eyebrow">Do more</div>
-            <h2 className="display mt-3 text-[clamp(30px,3vw,39px)]">Borrow in three steps.</h2>
-            <p className="mt-3 text-muted">BATS shows you the numbers. You make the call.</p>
-          </div>
-          <Link href="/app" className="btn btn-auto h-11 px-5">Find a token <span aria-hidden>→</span></Link>
+          <Heading eyebrow="Lend · being built" title="Put SOL behind the memes you believe in." sub="Lending pools fund loans and pay lenders a share of every fee. Here's the math, with every assumption shown." />
+          <Link href="/lend" className="btn btn-ghost btn-auto h-12 px-6">How lending works <span aria-hidden>→</span></Link>
         </div>
-        <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {[
-            ["Pick a token.", "Open any token with a floor and see what it can lend: floor, backing and your limit."],
-            ["Choose how you take it.", "SOL or USDC, to your wallet or to a private balance. Up to 90% of floor value."],
-            ["Repay, or don't.", "Repay any time to unlock your tokens. Walk away and the floor keeps them."],
-          ].map(([h, b], i) => (
-            <div key={h} className="card-sand flex flex-col rounded-[20px] border p-6" data-reveal="" style={{ ["--d" as string]: `${i * 0.12}s` }}>
-              <div className="eyebrow">0{i + 1} / 03</div>
-              <div className="mt-10 text-lg font-medium tracking-[-0.025em] text-ink-2">{h}</div>
-              <p className="mt-2 text-sm leading-relaxed text-[#6d6557]">{b}</p>
-            </div>
-          ))}
+        <div className="mt-14 md:mt-16"><LendEstimator /></div>
+      </Section>
+
+      {/* agents */}
+      <Section>
+        <div className="grid items-center gap-12 rounded-[32px] bg-panel p-8 md:p-14 lg:grid-cols-[1fr_1.1fr]">
+          <div>
+            <span className="tag tag-orange text-[13px]">Coming soon</span>
+            <h2 className="display mt-5 text-[clamp(32px,3.6vw,48px)]">Loans for AI agents.</h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
+              Agents that hold tokens will be able to borrow against them on their own: no forms, no oracle, no liquidation
+              risk to manage. Just a floor and a loan.
+            </p>
+          </div>
+          <pre className="overflow-x-auto rounded-[22px] bg-night p-6 text-[14px] leading-7 text-white/80 md:p-8 md:text-[15px]"><code>{`const loan = await bats.borrow({
+  token: "PIP",
+  collateral: 2_000_000,
+  receive: "SOL",
+  private: true,   // straight to a private balance
+});
+
+// → 0.094 SOL of value, no interest,
+//   repay any time, never liquidated`}</code></pre>
         </div>
       </Section>
 
       {/* devnet */}
       <Section>
-        <div className="rounded-[28px] bg-panel p-7 md:p-12">
-          <div className="grid gap-10 md:grid-cols-[.85fr_1.4fr] md:gap-20">
-            <div>
-              <span className="tag"><span className="dot dot-live" /> Devnet is live</span>
-              <h2 className="display mt-4 text-[clamp(30px,3vw,39px)]">Try it before it&apos;s real.</h2>
-              <p className="mt-3 max-w-sm text-muted">Launch, trade, borrow and go private with free test SOL. Break it now so mainnet day is boring.</p>
-              <Link href="/app" className="btn btn-auto mt-7 h-11 px-5">Open the devnet app <span aria-hidden>→</span></Link>
-            </div>
-            <div className="space-y-5">
-              <HomeStats />
-              <ol className="divide-y divide-line rounded-[18px] border border-line bg-white">
-                {[
-                  ["Switch your wallet to devnet", "Phantom, Solflare or Backpack: Settings → Developer → Devnet."],
-                  ["Get free devnet SOL", "From faucet.solana.com. It has no real value."],
-                  ["Open the app", "Trade a token, borrow against it, or launch your own."],
-                ].map(([h, b], i) => (
-                  <li key={h} className="flex gap-4 p-5">
-                    <span className="eyebrow pt-0.5">0{i + 1}</span>
-                    <div><div className="font-medium">{h}</div><div className="mt-0.5 text-sm text-muted">{b}</div></div>
-                  </li>
-                ))}
-              </ol>
-            </div>
+        <div className="grid gap-12 md:grid-cols-[.9fr_1.4fr] md:gap-20">
+          <div>
+            <span className="tag text-[13px]"><span className="dot dot-live" /> Devnet is live</span>
+            <h2 className="display mt-5 text-[clamp(32px,3.6vw,48px)]">Try it before it&apos;s real.</h2>
+            <p className="mt-5 max-w-sm text-lg text-muted">Borrow, trade, launch and go private with free test SOL.</p>
+            <Link href="/borrow" className="btn btn-auto mt-9 h-12 px-7">Open the devnet app <span aria-hidden>→</span></Link>
+          </div>
+          <div className="space-y-6">
+            <HomeStats />
+            <ol className="divide-y divide-line rounded-[22px] border border-line bg-white">
+              {[
+                ["Switch your wallet to devnet", "Phantom, Solflare or Backpack: Settings → Developer → Devnet."],
+                ["Get free devnet SOL", "From faucet.solana.com. It has no real value."],
+                ["Open the app", "Borrow against a token, trade it, or launch your own."],
+              ].map(([h, b], i) => (
+                <li key={h} className="flex gap-5 p-6">
+                  <span className="eyebrow pt-1">0{i + 1}</span>
+                  <div><div className="text-[17px] font-medium">{h}</div><div className="mt-1 text-muted">{b}</div></div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </Section>
 
       {/* faq */}
-      <Section className="grid gap-10 md:grid-cols-[.85fr_1.4fr] md:gap-20">
+      <Section className="grid gap-12 md:grid-cols-[.9fr_1.4fr] md:gap-20">
         <div>
-          <h2 className="display text-[clamp(30px,3vw,39px)]">A few things to know.</h2>
-          <p className="mt-3 text-muted">Before you make your first move. More in the <Link href="/docs" className="text-fg underline decoration-line underline-offset-4">docs</Link>.</p>
+          <h2 className="display text-[clamp(32px,3.6vw,48px)]">A few things to know.</h2>
+          <p className="mt-4 text-lg text-muted">More in the <Link href="/docs" className="text-fg underline decoration-line underline-offset-4">docs</Link>.</p>
         </div>
         <div className="divide-y divide-line border-y border-line">
           {FAQ.map(([q, a]) => (
-            <details key={q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[17px] font-medium tracking-[-0.02em]">
+            <details key={q} className="group py-6">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-lg font-medium tracking-[-0.02em] md:text-xl">
                 {q}
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-muted transition-transform duration-300 group-open:rotate-45">+</span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-muted transition-transform duration-300 group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-3 max-w-2xl leading-relaxed text-muted">{a}</p>
+              <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">{a}</p>
             </details>
           ))}
         </div>
       </Section>
 
       {/* closing */}
-      <section data-reveal="" className="pb-12 pt-8 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-fg text-white shadow-[0_18px_40px_-16px_rgb(31_91_255/0.6)]"><BatMark className="h-8 w-8" /></div>
-        <h2 className="display mx-auto mt-6 max-w-xl text-[clamp(32px,3.4vw,44px)]">Start with a token.</h2>
-        <p className="mx-auto mt-3 max-w-md text-muted">Launch one with a floor, or give a floor to one you already hold.</p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
-          <Link href="/launch" className="btn btn-auto h-12 px-6">Launch a token <span aria-hidden>→</span></Link>
-          <Link href="/app" className="link-arrow">Explore tokens <span aria-hidden>→</span></Link>
+      <section data-reveal="" className="pb-20 pt-8 text-center md:pb-28">
+        <h2 className="display mx-auto max-w-2xl text-[clamp(36px,4.4vw,60px)]">Make your memes worth more.</h2>
+        <p className="mx-auto mt-5 max-w-md text-lg text-muted">Launch one with a floor, or borrow against one you already hold.</p>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-7">
+          <Link href="/launch" className="btn btn-orange btn-auto h-14 px-8 text-base">Launch a token <span aria-hidden>→</span></Link>
+          <Link href="/borrow" className="btn btn-auto h-14 px-8 text-base">Open app <span aria-hidden>→</span></Link>
         </div>
       </section>
     </div>
   );
 }
 
-function Mascot() {
+function Pillar({ href, n, k, title, body, cta, children }: { href: string; n: string; k: string; title: string; body: string; cta: string; children: React.ReactNode }) {
   return (
-    <div className="relative grid h-[260px] place-items-center md:h-[340px]">
-      <div className="bloom absolute h-[240px] w-[300px] rounded-full bg-[radial-gradient(ellipse,rgb(31_91_255/0.22),transparent_68%)] blur-2xl" />
-      <div className="bloom absolute ml-24 mt-20 h-[160px] w-[200px] rounded-full bg-[radial-gradient(ellipse,rgb(255_106_19/0.2),transparent_68%)] blur-2xl [animation-delay:-3s]" />
-      <div className="absolute top-[78%] h-4 w-36 rounded-full bg-[#8c7b9b] opacity-[.14] blur-[9px]" />
-      <div className="floaty relative">
-        <div className="grid h-[170px] w-[170px] place-items-center rounded-[48px] bg-[linear-gradient(145deg,#2a2a28,#0c0c0b)] text-white shadow-[0_30px_60px_-20px_rgb(31_91_255/0.45),inset_0_1px_0_rgb(255_255_255/0.12)] md:h-[210px] md:w-[210px] md:rounded-[58px]">
-          <BatMark className="h-24 w-24 md:h-28 md:w-28" />
-        </div>
-        <span className="absolute -left-10 top-6 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium shadow-sm">floor <span className="text-blue">↑ 12.4%</span></span>
-        <span className="absolute -right-12 bottom-8 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium shadow-sm"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange align-middle" />private</span>
-      </div>
-    </div>
-  );
-}
-
-function Pillar({ n, k, title, body, children }: { n: string; k: string; title: string; body: string; children: React.ReactNode }) {
-  return (
-    <div className="card-sand flex flex-col overflow-hidden rounded-[20px] border">
-      <div className="h-[190px] border-b border-[#e7e1d7] p-5">{children}</div>
-      <div className="p-6">
+    <Link href={href} className="card-sand group flex flex-col overflow-hidden rounded-[24px] border transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgb(40_35_55/0.4)]">
+      <div className="h-[240px] border-b border-[#e7e1d7] p-6">{children}</div>
+      <div className="flex flex-1 flex-col p-7">
         <div className="eyebrow">{n} / {k.toUpperCase()}</div>
-        <h3 className="mt-3 text-lg font-medium tracking-[-0.025em] text-ink-2">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-[#6d6557]">{body}</p>
+        <h3 className="mt-4 text-[22px] font-medium tracking-[-0.03em] text-ink-2">{title}</h3>
+        <p className="mt-3 flex-1 leading-relaxed text-[#6d6557]">{body}</p>
+        <span className="link-arrow mt-6">{cta} <span aria-hidden>→</span></span>
       </div>
-    </div>
+    </Link>
   );
 }
 
-function LaunchArt() {
-  return (
-    <div className="flex h-full flex-col justify-center gap-3 rounded-2xl bg-white p-4 shadow-[0_10px_30px_-18px_rgb(40_35_55/0.3)]">
-      <div className="flex items-center justify-between text-xs"><span className="text-subtle">Ticker</span><span className="font-mono font-medium">$PIP</span></div>
-      <div className="text-xs text-subtle">Fees to the floor</div>
-      <div className="relative h-1.5 rounded-full bg-frame"><div className="h-full w-1/2 rounded-full bg-orange" /><span className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-orange bg-white" /></div>
-      <div className="grid h-9 place-items-center rounded-full bg-fg text-xs font-medium text-white">Launch</div>
-    </div>
-  );
+function ArtCard({ children }: { children: React.ReactNode }) {
+  return <div className="flex h-full flex-col justify-center gap-3.5 rounded-2xl bg-white p-5 shadow-[0_14px_34px_-20px_rgb(40_35_55/0.35)] transition-transform duration-500 group-hover:scale-[1.02]">{children}</div>;
 }
-
-function TradeArt() {
-  return (
-    <div className="h-full rounded-2xl bg-white p-4 shadow-[0_10px_30px_-18px_rgb(40_35_55/0.3)]">
-      <div className="flex justify-between text-[11px]"><span className="text-subtle">Price</span><span className="text-blue">Floor</span></div>
-      <svg viewBox="0 0 200 90" className="mt-2 h-[110px] w-full" preserveAspectRatio="none" aria-hidden>
-        <path d="M0 55 L18 40 L32 50 L48 22 L64 38 L80 18 L96 45 L112 30 L128 52 L146 26 L162 40 L180 14 L200 28" fill="none" stroke="#b9b4aa" strokeWidth="2" />
-        <path d="M0 82 H40 V76 H90 V70 H130 V62 H170 V56 H200" fill="none" stroke="#1f5bff" strokeWidth="2.5" />
-      </svg>
-    </div>
-  );
-}
-
 function BorrowArt() {
   return (
-    <div className="flex h-full flex-col justify-center gap-3 rounded-2xl bg-white p-4 shadow-[0_10px_30px_-18px_rgb(40_35_55/0.3)]">
-      <div className="flex items-center gap-2 text-sm">
-        <span className="rounded-full bg-frame px-3 py-1 font-mono text-xs">2M PIP</span>
-        <span className="text-subtle">→</span>
-        <span className="rounded-full bg-blue/10 px-3 py-1 font-mono text-xs text-blue">0.094 SOL</span>
+    <ArtCard>
+      <div className="flex items-center gap-2.5 text-[15px]">
+        <span className="rounded-full bg-frame px-3.5 py-1.5 font-medium num">2M PIP</span>
+        <span className="text-subtle transition-transform duration-500 group-hover:translate-x-1">→</span>
+        <span className="rounded-full bg-blue/10 px-3.5 py-1.5 font-medium text-blue num">0.094 SOL</span>
       </div>
-      <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-xs">
-        To private balance
-        <span className="relative h-4 w-7 rounded-full bg-orange"><span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full bg-white" /></span>
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-frame p-1 text-center text-xs">
+        <span className="rounded-full bg-white py-1.5 font-medium shadow-sm">SOL</span><span className="py-1.5 text-muted">USDC</span><span className="py-1.5 text-muted">Stocks</span>
       </div>
-      <div className="flex justify-between text-[11px] text-subtle"><span>Interest 0%</span><span>Liquidation never</span></div>
-    </div>
+      <div className="flex justify-between text-[13px] text-subtle"><span>Interest 0%</span><span>Liquidation never</span></div>
+    </ArtCard>
+  );
+}
+function LendArt() {
+  return (
+    <ArtCard>
+      <div className="flex items-baseline justify-between"><span className="text-[13px] text-subtle">Pool · $PIP</span><span className="text-[15px] font-medium text-blue">+ loan fees</span></div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-frame"><div className="h-full w-[55%] rounded-full bg-fg transition-[width] duration-700 group-hover:w-[70%]" /></div>
+      <div className="flex justify-between text-[13px] text-subtle"><span>On loan</span><span>Available to withdraw</span></div>
+    </ArtCard>
+  );
+}
+function LaunchArt() {
+  return (
+    <ArtCard>
+      <div className="flex items-center justify-between text-[15px]"><span className="text-subtle">Ticker</span><span className="font-medium">$PIP</span></div>
+      <div className="text-[13px] text-subtle">Fees to the floor</div>
+      <div className="relative h-2 rounded-full bg-frame">
+        <div className="h-full w-1/2 rounded-full bg-orange transition-[width] duration-700 group-hover:w-[70%]" />
+      </div>
+      <div className="grid h-10 place-items-center rounded-full bg-fg text-sm font-medium text-white">Launch</div>
+    </ArtCard>
   );
 }

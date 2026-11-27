@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Onest, JetBrains_Mono } from "next/font/google";
+import { Onest } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/Nav";
 import { TopStrip } from "@/components/TopStrip";
@@ -8,7 +8,6 @@ import { Reveal } from "@/components/Reveal";
 import "./globals.css";
 
 const body = Onest({ variable: "--font-body", subsets: ["latin"] });
-const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://usebats.xyz";
 const TITLE = "BATS — launch, trade and borrow privately on Solana";
@@ -25,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${body.variable} ${mono.variable} h-full`}>
+    <html lang="en" className={`${body.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>
           <TopStrip />

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { BatMark } from "./Nav";
 import { TokenAvatar } from "./TokenAvatar";
+import { num } from "@/lib/solana";
 
 // Illustrative tokens for the product window (labelled "Sample data" in the UI).
 const TOKENS = [
@@ -41,7 +42,7 @@ export function Walkthrough() {
             </span>
           </header>
 
-          <div className="grid md:h-[560px] md:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="grid md:h-[620px] md:grid-cols-[minmax(0,1fr)_360px]">
             {/* market */}
             <div className="min-w-0 border-line-2 p-5 md:border-r md:p-7">
               <div className="flex items-end justify-between gap-3">
@@ -107,7 +108,7 @@ export function Walkthrough() {
                     <Field k="Lock" v={`2,000,000 ${t.sym}`} />
                     <div className="rounded-2xl border border-line bg-white p-3.5">
                       <div className="flex justify-between text-[11px] text-subtle"><span>You borrow</span><span>max 90% of floor</span></div>
-                      <div className="mt-1 font-mono text-lg font-medium">{(2_000_000 * Number(t.floor) * 0.9).toFixed(3)} SOL</div>
+                      <div className="mt-1 font-mono text-lg font-medium">{num(2_000_000 * Number(t.floor) * 0.9, 3)} SOL</div>
                       <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-frame"><div className="h-full w-[90%] rounded-full bg-blue" /></div>
                     </div>
                     <Row k="Interest" v="None" /><Row k="Liquidation" v="Never" /><Row k="Term" v="30 days" />

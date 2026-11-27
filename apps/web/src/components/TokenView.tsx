@@ -7,7 +7,7 @@ import { useSelectedWalletAccount } from "@solana/react";
 import type { UiWalletAccount } from "@wallet-standard/react";
 import * as B from "@bats/sdk";
 import {
-  accountUrl, fetcher, formatUnits, parseUnits, prices, short, sol, tokenBalance, tokenMeta, txUrl, type TokenMeta,
+  accountUrl, fetcher, formatUnits, num, parseUnits, prices, short, sol, tokenBalance, tokenMeta, txUrl, type TokenMeta,
 } from "@/lib/solana";
 import { useSend } from "./useSend";
 import { TradeForm } from "./TradeForm";
@@ -78,12 +78,15 @@ function TokenInner({ mint }: { mint: Address }) {
 
   const title = s.meta.symbol ? `$${s.meta.symbol}` : short(mint);
   return (
-    <div className="space-y-8 pt-8">
-      <div className="flex items-center gap-4">
-        <TokenAvatar image={s.meta.image} symbol={s.meta.symbol} mint={mint} size={60} />
-        <div>
-          <h1 className="text-3xl display">{title}</h1>
-          <a href={accountUrl(mint)} target="_blank" className="font-mono text-xs text-subtle hover:text-blue">{mint}</a>
+    <div className="space-y-10 pt-10 md:pt-14">
+      <div className="flex flex-wrap items-center gap-5">
+        <TokenAvatar image={s.meta.image} symbol={s.meta.symbol} mint={mint} size={76} />
+        <div className="min-w-0 flex-1">
+          <h1 className="display text-[clamp(32px,4vw,48px)]">{title}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-subtle">
+            {s.meta.name && <span className="text-muted">{s.meta.name}</span>}
+            <a href={accountUrl(mint)} target="_blank" className="hover:text-fg">{short(mint)} ↗</a>
+          </div>
         </div>
         <ShareButton title={title} />
       </div>
@@ -139,23 +142,26 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
   const [tab, setTab] = useState<Tab>(want === "redeem" || want === "borrow" || want === "back" ? want : "trade");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
-      <div className="space-y-6">
-        <div className="card card-glow">
-          <div className="label">{ratio !== undefined ? "Floor ÷ price" : "Floor per token"}</div>
-          <div className="mt-2 break-all font-mono text-4xl font-medium tracking-[-0.03em] text-blue md:text-5xl">
-            {ratio !== undefined ? `${(ratio * 100).toFixed(2)}%` : `${floorPerToken.toPrecision(4)} SOL`}
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="min-w-0 space-y-8">
+        <div className="card card-glow p-7 md:p-9">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="tag tag-blue">Floor</span>
+            <span className="text-sm text-muted">the price you can always cash out at, in SOL. It only goes up.</span>
           </div>
-          <p className="mt-2 text-sm text-subtle">
-            {ratio !== undefined
-              ? "The share of the market price you can always redeem for in SOL. It only goes up."
-              : "What each token is backed by in SOL right now. No market price yet (devnet or unlisted), so no ratio."}
-          </p>
+          <div className="mt-5 break-all text-[clamp(34px,5vw,60px)] font-medium leading-none tracking-[-0.04em] num">
+            {num(floorPerToken)} <span className="text-[0.45em] text-subtle">SOL per token</span>
+          </div>
+          {ratio !== undefined ? (
+            <p className="mt-4 text-muted">That&apos;s <b className="font-medium text-blue">{num(ratio * 100, 3)}%</b> of the market price, guaranteed.</p>
+          ) : (
+            <p className="mt-4 text-sm text-subtle">No market price yet (devnet or unlisted), so no floor-to-price ratio.</p>
+          )}
         </div>
         <FloorChart mint={v.mint} />
         <Activity mint={v.mint} />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          <Stat label="Floor per token" value={`${floorPerToken.toPrecision(4)} SOL`} />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          <Stat label="Floor per token" value={`${num(floorPerToken)} SOL`} />
           <Stat label="Backing" value={`${sol(v.floor.backing)} SOL`} />
           <Stat label="On loan" value={`${sol(v.vault.debt)} SOL`} />
           <Stat label="Liquid" value={`${sol(v.floor.liquid)} SOL`} />
@@ -173,11 +179,11 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
       </div>
 
       <MaybePrivacy account={account}>
-      <div className="space-y-4">
-        <div className="card card-glow space-y-4">
-          <div className="grid grid-cols-4 gap-1 rounded-full bg-frame p-1 text-sm">
-            {(["trade", "back", "redeem", "borrow"] as Tab[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-sm font-semibold capitalize ${tab === t ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+      <div className="space-y-5 lg:sticky lg:top-24">
+        <div className="card space-y-5 p-5 shadow-[0_24px_60px_-30px_rgb(40_35_55/0.35)] md:p-6">
+          <div className="grid grid-cols-4 gap-1 rounded-full bg-frame p-1">
+            {(["trade", "borrow", "redeem", "back"] as Tab[]).map((t) => (
+              <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-[15px] font-medium capitalize transition-colors ${tab === t ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
                 {t}
               </button>
             ))}
@@ -204,9 +210,9 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card">
+    <div className="card p-5">
       <div className="label">{label}</div>
-      <div className="mt-1 truncate font-mono text-lg">{value}</div>
+      <div className="mt-2 truncate text-xl font-medium tracking-[-0.02em] num" title={value}>{value}</div>
     </div>
   );
 }
@@ -277,9 +283,9 @@ function BackForm({ v, account, reload }: { v: B.VaultView; account: UiWalletAcc
   const newFloor = v.floor.supply > 0n ? (Number(v.floor.backing + lamports) / Number(v.floor.supply)) * 10 ** v.mintInfo.decimals / 1e9 : 0;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">Send SOL to the vault. It can never be withdrawn — it only raises the floor for every holder.</p>
+      <p className="text-sm text-muted">Give SOL to this token&apos;s floor. It can never be withdrawn: it raises the cash-out price for every holder, you included. Backing is a contribution, not a loan, so it earns no yield. To earn from loans, use <a href="/lend" className="text-fg underline decoration-line underline-offset-4">Lend</a>.</p>
       <input className="input" placeholder="0.0 SOL" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      {lamports > 0n && <p className="text-xs text-subtle">New floor ≈ {newFloor.toPrecision(4)} SOL per token</p>}
+      {lamports > 0n && <p className="text-xs text-subtle">New floor ≈ {num(newFloor)} SOL per token</p>}
       {priv?.on && priv.session ? (
         <>
           <p className="text-xs text-orange">Private: the SOL comes from your private balance, so the backing can&apos;t be traced to your wallet. The amount arriving is public.</p>
