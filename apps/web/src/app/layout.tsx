@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: "%s · BATS" },
   description: DESCRIPTION,
   openGraph: { type: "website", siteName: "BATS", title: TITLE, description: DESCRIPTION, url: SITE },
-  twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary", site: "@bats_protocol", creator: "@bats_protocol", title: TITLE, description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

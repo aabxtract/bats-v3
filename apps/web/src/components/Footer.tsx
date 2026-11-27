@@ -4,7 +4,7 @@ import { Logo } from "./Nav";
 const COLS: [string, [string, string][]][] = [
   ["Product", [["Borrow", "/borrow"], ["Lend", "/lend"], ["Launch a token", "/launch"], ["Creators", "/creator"]]],
   ["Docs", [["Documentation", "/docs"], ["How the floor works", "/docs#how-the-floor-works"], ["Privacy", "/docs#privacy"], ["Risks", "/docs#risks"]]],
-  ["Community", [["Telegram bot", "https://t.me/BATSpad_bot"]]],
+  ["Community", [["X (Twitter)", "https://x.com/bats_protocol"], ["Telegram bot", "https://t.me/BATSpad_bot"]]],
 ];
 
 export function Footer() {
@@ -14,6 +14,10 @@ export function Footer() {
         <div className="space-y-4">
           <Logo />
           <p className="max-w-xs text-sm leading-relaxed">Borrow, lend and launch privately on Solana. Memes that are worth more and do more.</p>
+          <a href="https://x.com/bats_protocol" target="_blank" rel="noopener" aria-label="BATS on X"
+            className="inline-grid h-9 w-9 place-items-center rounded-full bg-fg text-white transition-opacity hover:opacity-80">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+          </a>
         </div>
         <nav className="grid grid-cols-3 gap-6">
           {COLS.map(([h, links]) => (
@@ -21,7 +25,7 @@ export function Footer() {
               <div className="font-medium text-ink-2">{h}</div>
               {links.map(([l, href]) =>
                 href.startsWith("http") ? (
-                  <a key={l} href={href} target="_blank" className="block transition-colors hover:text-ink-2">{l}</a>
+                  <a key={l} href={href} target="_blank" rel="noopener" className="block transition-colors hover:text-ink-2">{l}</a>
                 ) : (
                   <Link key={l} href={href} className="block transition-colors hover:text-ink-2">{l}</Link>
                 ),
