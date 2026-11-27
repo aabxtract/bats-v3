@@ -73,7 +73,7 @@ Run from the repo root in WSL. `M=--mainnet`. `RPC_URL` must be a Helius **mainn
    - `SOLANA_KEYPAIR=~/bats-keys/mainnet/deployer.json node scripts/bats.ts set-admin <SQUADS_VAULT> $M`
    - `solana program set-upgrade-authority DX4BjWYzK8mthqrsGSvvfiSGoZFweinEPQC23ykYQqe2 --new-upgrade-authority <SQUADS_VAULT> --skip-new-upgrade-authority-signer-check --keypair ~/bats-keys/mainnet/deployer.json --url $RPC_URL`
    - Check with `solana program show DX4B…` (authority = Squads) and `node scripts/bats.ts show <any vault mint> $M` (admin = Squads).
-7. **Domain first.** `usebats.xyz` must be live on the mainnet site *before the first launch*: every token's metadata URI (`https://usebats.xyz/api/metadata/<mint>`) is written on-chain and can never change. Move `usebats.xyz` + `www` from `bats-v3-web` (remove them from its `routes`) to `bats-web-mainnet`, and `api.usebats.xyz` to `bats-mainnet`.
+7. **Domain first.** `usebats.xyz` must be live on the mainnet site *before the first launch*: every token's metadata URI (`https://usebats.xyz/api/metadata/<mint>`) is written on-chain and can never change. Devnet already lives only on `devnet.usebats.xyz` / `devnet-api.usebats.xyz`. Until mainnet, `usebats.xyz` + `www` are held by the `bats-home` placeholder worker (`workers/home`, a redirect to devnet). The mainnet workflow attaches them to `bats-web-mainnet` (its `env.mainnet.routes`) and then deletes `bats-home`; `api.usebats.xyz` goes to `bats-mainnet`.
 8. **Deploy the mainnet worker and site:**
    - Set the secrets with `--env mainnet`. Worker: `RPC_URL`, `KEEPER_KEY`, `HELIUS_WEBHOOK_SECRET`, `TELEGRAM_*`. Site: `RPC_URL`, `LAUNCH_AUTHORITY_KEY`.
    - Set the repo variable `MAINNET_PUBLIC_RPC_URL` to a Helius key restricted to the site's domain.

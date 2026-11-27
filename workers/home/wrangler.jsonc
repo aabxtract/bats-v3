@@ -1,0 +1,11 @@
+{
+  // Placeholder on usebats.xyz + www until mainnet: redirects to devnet.usebats.xyz.
+  // Deployed by deploy-web.yml only while bats-web-mainnet doesn't exist; deleted by deploy-mainnet.yml.
+  "name": "bats-home",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "routes": [
+    { "pattern": "usebats.xyz", "custom_domain": true },
+    { "pattern": "www.usebats.xyz", "custom_domain": true }
+  ]
+}

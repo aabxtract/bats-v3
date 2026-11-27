@@ -30,7 +30,7 @@ const client = await createSprClient({
   solanaRpcUrl: RPC,
   solanaRpcSubscriptionsUrl: RPC.replace(/^https/, "wss"),
   // Helius unified Privacy Rings endpoint (method appended per call): https://www.helius.dev/docs/api-reference/privacy
-  // SPR_URL=https://usebats.xyz/api/spr tests the site's proxy (key added server-side) instead of Helius directly.
+  // SPR_URL=https://devnet.usebats.xyz/api/spr tests the site's proxy (key added server-side) instead of Helius directly.
   indexerUrl: process.env.SPR_URL ?? "https://devnet.helius-rpc.com/v1/spr",
   // The prover takes the API key in its URL (the apiKey option only covers the indexer), as in Helius's live TEE test.
   proverUrl: process.env.SPR_URL ?? `https://devnet.helius-rpc.com/v1/spr?api-key=${key}`,

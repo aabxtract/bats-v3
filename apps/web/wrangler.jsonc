@@ -9,12 +9,9 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bats-v3-web" }],
   "observability": { "enabled": true },
-  // usebats.xyz + www serve this devnet site (landing + docs + app) until mainnet launch, then move to bats-web-mainnet.
-  "routes": [
-    { "pattern": "devnet.usebats.xyz", "custom_domain": true },
-    { "pattern": "usebats.xyz", "custom_domain": true },
-    { "pattern": "www.usebats.xyz", "custom_domain": true }
-  ],
+  // Devnet lives only on devnet.usebats.xyz. usebats.xyz + www are reserved for bats-web-mainnet
+  // (until then workers/home redirects them here).
+  "routes": [{ "pattern": "devnet.usebats.xyz", "custom_domain": true }],
   // Launch images and token metadata JSON (public data; key = sha256 for images, "meta:<mint>" for metadata).
   "kv_namespaces": [{ "binding": "BATS_KV", "id": "8a465082b3074fc8bd90ab49c3044070" }],
   // Server-side settings for /api/launch (public values; devnet).
@@ -28,6 +25,10 @@
   "env": {
     "mainnet": {
       "name": "bats-web-mainnet",
+      "routes": [
+        { "pattern": "usebats.xyz", "custom_domain": true },
+        { "pattern": "www.usebats.xyz", "custom_domain": true }
+      ],
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "bats-web-mainnet" }],
       "kv_namespaces": [{ "binding": "BATS_KV", "id": "8a465082b3074fc8bd90ab49c3044070" }],
       "vars": {

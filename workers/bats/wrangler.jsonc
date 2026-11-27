@@ -27,6 +27,8 @@
   "env": {
     "mainnet": {
       "name": "bats-mainnet",
+      // Own route: without it the env would inherit devnet-api.usebats.xyz from the top level.
+      "routes": [{ "pattern": "api.usebats.xyz", "custom_domain": true }],
       "triggers": { "crons": ["* * * * *"] },
       "d1_databases": [
         { "binding": "DB", "database_name": "bats-mainnet", "database_id": "dbb82c62-db6f-49e6-8eb7-af928ca66ebc", "migrations_dir": "migrations" }

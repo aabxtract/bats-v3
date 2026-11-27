@@ -8,6 +8,7 @@ on:
       - "packages/sdk/**"
       - "packages/launch/**"
       - "pnpm-lock.yaml"
+      - "workers/home/**"
       - ".github/workflows/deploy-web.yml"
   workflow_dispatch:
 
@@ -41,3 +42,11 @@ jobs:
       - name: Deploy
         working-directory: apps/web
         run: pnpm cf:deploy
+      - name: Hold usebats.xyz for mainnet (redirect to devnet until bats-web-mainnet exists)
+        working-directory: workers/home
+        run: |
+          if npx wrangler deployments list --name bats-web-mainnet >/dev/null 2>&1; then
+            echo "Mainnet site exists; leaving usebats.xyz alone."
+          else
+            npx wrangler deploy
+          fi

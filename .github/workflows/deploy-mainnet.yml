@@ -45,3 +45,6 @@ jobs:
       - name: Site
         working-directory: apps/web
         run: pnpm cf:build && npx opennextjs-cloudflare deploy --env mainnet
+      - name: Retire the usebats.xyz placeholder (the mainnet site now owns the domain)
+        working-directory: workers/home
+        run: npx wrangler delete --name bats-home --force || true
