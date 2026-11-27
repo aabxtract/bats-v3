@@ -9,7 +9,7 @@ function WalletOption({ wallet, onDone }: { wallet: UiWallet; onDone: () => void
   const [busy, connect] = useConnect(wallet);
   return (
     <button
-      className="flex w-full items-center gap-3 border border-transparent px-3 py-2 text-left font-bold hover:border-line hover:bg-soft disabled:opacity-50"
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left font-medium hover:bg-panel disabled:opacity-50"
       disabled={busy}
       onClick={async () => {
         const accounts = await connect();
@@ -28,7 +28,7 @@ function Disconnect({ wallet }: { wallet: UiWallet }) {
   const [, setAccount] = useSelectedWalletAccount();
   const [, disconnect] = useDisconnect(wallet);
   return (
-    <button className="w-full px-3 py-2 text-left font-bold text-danger hover:bg-soft" onClick={async () => { await disconnect(); setAccount(undefined); }}>
+    <button className="w-full rounded-xl px-3 py-2 text-left font-medium text-danger hover:bg-panel" onClick={async () => { await disconnect(); setAccount(undefined); }}>
       Disconnect
     </button>
   );
@@ -40,11 +40,11 @@ export function WalletButton() {
   const current = account && wallets.find((w) => w.accounts.some((a) => a.address === account.address));
   return (
     <div className="relative">
-      <button onClick={() => setOpen(!open)} className="btn btn-auto py-2 font-mono text-xs">
+      <button onClick={() => setOpen(!open)} className="btn btn-auto h-10 min-h-0 px-4 py-0 text-sm">
         {account ? short(account.address) : "Connect wallet"}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-3 w-64 border border-line bg-white p-2">
+        <div className="absolute right-0 z-40 mt-3 w-64 rounded-2xl border border-line bg-white p-2 shadow-[0_18px_48px_rgb(23_23_23/0.14)]">
           {account && current ? (
             <Disconnect wallet={current} />
           ) : wallets.length === 0 ? (

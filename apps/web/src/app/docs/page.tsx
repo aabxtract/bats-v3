@@ -42,7 +42,7 @@ export default function Docs() {
 
       <article className="prose-bats max-w-3xl">
         <span className="tag text-blue">Docs</span>
-        <h1 className="display mt-4 text-5xl md:text-6xl">How BATS works</h1>
+        <h1 className="display mt-4 text-[clamp(32px,3.6vw,46px)]">How BATS works</h1>
         <p className="text-lg">
           BATS gives any Solana token a SOL floor: a price at which holders can always sell back to the protocol, and borrow
           against, without liquidations. This page explains every action, every fee and every risk.

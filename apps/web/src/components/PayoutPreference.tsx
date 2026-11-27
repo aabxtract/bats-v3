@@ -65,11 +65,11 @@ export function PayoutPreference({ account }: { account: UiWalletAccount }) {
           <div className="label">Payouts</div>
           <div className="mt-1 font-semibold">{current === null ? "…" : current ? "Private (Privacy Rings)" : "Public (to your wallet)"}</div>
         </div>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 text-sm">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-frame p-1 text-sm">
           <button type="button" disabled={!!step || current === false} onClick={() => choose(false)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${current === false ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>Public</button>
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${current === false ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>Public</button>
           <button type="button" disabled={!!step || current === true} onClick={() => choose(true)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${current === true ? "bg-orange text-white" : "text-muted hover:bg-white"}`}>Private</button>
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${current === true ? "bg-orange text-white" : "text-muted hover:bg-white"}`}>Private</button>
         </div>
       </div>
       <p className="text-xs text-subtle">

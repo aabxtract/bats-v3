@@ -107,7 +107,7 @@ function Attach({ s, mint, account, reload }: { s: State; mint: Address; account
   if (bad.length) problems.push(`Token-2022 extensions not allowed (${bad.join(", ")}): only metadata is.`);
   return (
     <div className="card max-w-xl space-y-4">
-      <h2 className="text-xl font-bold">No floor yet</h2>
+      <h2 className="text-xl font-medium">No floor yet</h2>
       {problems.length ? (
         <ul className="list-disc space-y-1 pl-5 text-sm text-danger">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
       ) : (
@@ -142,7 +142,7 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
       <div className="space-y-6">
         <div className="card card-glow">
           <div className="label">{ratio !== undefined ? "Floor ÷ price" : "Floor per token"}</div>
-          <div className="mt-2 break-all font-mono text-5xl font-bold text-blue md:text-6xl">
+          <div className="mt-2 break-all font-mono text-4xl font-medium tracking-[-0.03em] text-blue md:text-5xl">
             {ratio !== undefined ? `${(ratio * 100).toFixed(2)}%` : `${floorPerToken.toPrecision(4)} SOL`}
           </div>
           <p className="mt-2 text-sm text-subtle">
@@ -174,9 +174,9 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
       <MaybePrivacy account={account}>
       <div className="space-y-4">
         <div className="card card-glow space-y-4">
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-soft p-1 text-sm">
+          <div className="grid grid-cols-4 gap-1 rounded-full bg-frame p-1 text-sm">
             {(["trade", "back", "redeem", "borrow"] as Tab[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`rounded-lg py-2 text-sm font-semibold capitalize ${tab === t ? "bg-blue text-white" : "text-muted hover:bg-white hover:text-fg"}`}>
+              <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-sm font-semibold capitalize ${tab === t ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
                 {t}
               </button>
             ))}
@@ -406,7 +406,7 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
   return (
     <div className="card card-glow space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold">Your loan</h3>
+        <h3 className="font-medium">Your loan</h3>
         <LoanBadge expiresAt={Number(loan.expiresAt)} />
       </div>
       <div className="space-y-1 text-sm">
@@ -449,10 +449,10 @@ function ReceiveToggle({ asUsdc, setAsUsdc }: { asUsdc: boolean; setAsUsdc: (b: 
   return (
     <div className="space-y-1">
       <div className="label">Receive as</div>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 text-sm">
-        <button type="button" onClick={() => setAsUsdc(false)} className={`rounded-lg py-2 text-sm font-semibold ${!asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>SOL</button>
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-frame p-1 text-sm">
+        <button type="button" onClick={() => setAsUsdc(false)} className={`rounded-full py-2 text-sm font-semibold ${!asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>SOL</button>
         <button type="button" disabled={IS_DEVNET} onClick={() => setAsUsdc(true)}
-          className={`rounded-lg py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>
+          className={`rounded-full py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>
           USDC{IS_DEVNET ? " · mainnet" : ""}
         </button>
       </div>

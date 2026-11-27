@@ -68,10 +68,10 @@ export function TradeForm({ v, account, reload }: { v: B.VaultView; account: UiW
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-frame p-1">
         {(["buy", "sell"] as Side[]).map((s) => (
           <button key={s} type="button" onClick={() => { setSide(s); setAmt(""); }}
-            className={`rounded-lg py-2 text-sm font-semibold capitalize ${side === s ? (s === "buy" ? "bg-blue text-white" : "bg-orange text-white") : "text-muted hover:text-fg"}`}>
+            className={`rounded-full py-2 text-sm font-semibold capitalize ${side === s ? (s === "buy" ? "bg-blue text-white" : "bg-orange text-white") : "text-muted hover:text-fg"}`}>
             {s}
           </button>
         ))}

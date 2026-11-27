@@ -30,7 +30,7 @@ export default function LedgerPage() {
       <div className="space-y-3">
         <span className="tag text-blue">Ledger</span>
         <span className="tag tag-dark">Ledger</span>
-        <h1 className="display text-5xl md:text-6xl">Public ledger</h1>
+        <h1 className="display text-[clamp(32px,3.6vw,46px)]">Public ledger</h1>
         <p className="text-muted">
           Every keeper action — fees routed into floors, creator payouts, expired loans settled — with its transaction. Program:{" "}
           <a className="font-mono underline" href={accountUrl(FLOOR_PROGRAM)} target="_blank">{short(FLOOR_PROGRAM)}</a>

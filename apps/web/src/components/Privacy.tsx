@@ -86,7 +86,7 @@ export function PrivacyBar() {
   }
   return (
     <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-      <label className="flex cursor-pointer items-center gap-2 font-mono text-xs font-bold uppercase">
+      <label className="flex cursor-pointer items-center gap-2 font-mono text-xs font-medium uppercase">
         <input type="checkbox" checked={p.on} onChange={(e) => p.setOn(e.target.checked)} className="h-4 w-4 accent-[#ff6a13]" />
         Private
       </label>

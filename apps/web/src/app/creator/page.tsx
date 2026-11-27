@@ -21,7 +21,7 @@ export default function CreatorPage() {
     <div className="max-w-3xl space-y-8 pt-10">
       <span className="tag text-blue">Creators</span>
       <span className="tag tag-orange">Creators</span>
-      <h1 className="display text-5xl md:text-6xl">Get paid by your floor</h1>
+      <h1 className="display text-[clamp(32px,3.6vw,46px)]">Get paid by your floor</h1>
       <div className="card space-y-3 text-muted">
         <p>Creators earn from their token&apos;s floor in three ways:</p>
         <ol className="list-decimal space-y-1 pl-5">

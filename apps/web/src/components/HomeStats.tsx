@@ -29,11 +29,11 @@ export function HomeStats() {
     ["SOL on loan", `${sol(s.debt, 2)} SOL`],
   ];
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      {items.map(([k, v], i) => (
-        <div key={k} className={`card card-flat border ${i === 0 ? "bg-blue text-white" : ""}`}>
-          <div className={`label ${i === 0 ? "text-white" : ""}`}>{k}</div>
-          <div className="mt-2 font-mono text-2xl font-bold md:text-3xl">{v}</div>
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {items.map(([k, v]) => (
+        <div key={k} className="rounded-[18px] border border-line bg-white p-4">
+          <div className="label">{k}</div>
+          <div className="mt-2 font-mono text-xl font-medium tracking-[-0.02em]">{v}</div>
         </div>
       ))}
     </div>

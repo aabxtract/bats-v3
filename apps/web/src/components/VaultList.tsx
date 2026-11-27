@@ -43,7 +43,7 @@ export function VaultList() {
   if (!rows) return <p className="text-subtle">Loading vaults…</p>;
   return (
     <section className="space-y-3">
-      <div className="flex items-end justify-between"><h2 className="display text-3xl">Floored tokens</h2><span className="label">sorted by floor ÷ price</span></div>
+      <div className="flex items-end justify-between"><h2 className="display text-[26px]">Floored tokens</h2><span className="label">sorted by floor ÷ price</span></div>
       {rows.length === 0 && <p className="text-subtle">No vaults yet. Paste a mint above to attach the first one.</p>}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (
@@ -55,7 +55,7 @@ export function VaultList() {
                 <div className="truncate text-xs text-subtle">{r.meta.name ?? r.mint}</div>
               </div>
               <div className="ml-auto text-right">
-                <div className="font-mono text-xl font-bold text-blue">{r.ratio !== undefined ? `${(r.ratio * 100).toFixed(1)}%` : "—"}</div>
+                <div className="font-mono text-xl font-medium text-blue">{r.ratio !== undefined ? `${(r.ratio * 100).toFixed(1)}%` : "—"}</div>
                 <div className="text-[10px] uppercase tracking-widest text-subtle">floor / price</div>
               </div>
             </div>

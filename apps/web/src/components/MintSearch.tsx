@@ -9,14 +9,14 @@ export function MintSearch() {
   const valid = isAddress(q.trim());
   return (
     <form
-      className="flex max-w-3xl flex-col gap-3 sm:flex-row"
+      className="flex max-w-2xl flex-col gap-3 sm:flex-row"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) router.push(`/t/${q.trim()}`);
       }}
     >
       <input className="input" placeholder="Token mint address" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Token mint address" />
-      <button className="btn sm:w-40" disabled={!valid}>Find →</button>
+      <button className="btn sm:w-auto sm:px-7" disabled={!valid}>Find →</button>
     </form>
   );
 }

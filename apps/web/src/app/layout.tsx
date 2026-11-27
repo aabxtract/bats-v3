@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Sora, Inter, JetBrains_Mono } from "next/font/google";
+import { Onest, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/Nav";
 import { TopStrip } from "@/components/TopStrip";
 import { Footer } from "@/components/Footer";
+import { Reveal } from "@/components/Reveal";
 import "./globals.css";
 
-const display = Sora({ variable: "--font-display-face", subsets: ["latin"] });
-const body = Inter({ variable: "--font-body", subsets: ["latin"] });
+const body = Onest({ variable: "--font-body", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://usebats.xyz";
@@ -25,12 +25,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} h-full`}>
+    <html lang="en" className={`${body.variable} ${mono.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans">
         <Providers>
           <TopStrip />
           <Nav />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 md:px-6">{children}</main>
+          <main className="mx-auto w-full max-w-[1280px] flex-1 px-5 pb-24 md:px-8 lg:px-12">{children}</main>
+          <Reveal />
           <Footer />
         </Providers>
       </body>

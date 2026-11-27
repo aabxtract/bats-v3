@@ -7,7 +7,7 @@ export default function LaunchPage() {
       <div className="space-y-8">
         <span className="tag text-blue">Launchpad</span>
         <span className="tag tag-orange">Launch</span>
-        <h1 className="display text-5xl md:text-6xl">Launch a meme that&apos;s <span className="text-orange">worth more</span></h1>
+        <h1 className="display text-[clamp(32px,3.6vw,46px)]">Launch a meme that&apos;s <span className="text-orange">worth more</span></h1>
         <p className="text-lg text-muted">
           Your token goes out on a Meteora bonding curve, and its BATS floor vault is created in the same transaction. A share
           of every trade&apos;s fee flows into the floor, so it rises with volume. Holders can redeem or borrow from day one.
@@ -19,7 +19,7 @@ export default function LaunchPage() {
             ["20–100%", "of fees to the floor, your call"],
           ].map(([big, small]) => (
             <div key={big} className="card card-flat">
-              <div className="font-mono text-2xl font-bold text-blue">{big}</div>
+              <div className="font-mono text-2xl font-medium text-blue">{big}</div>
               <div className="mt-1 text-sm text-muted">{small}</div>
             </div>
           ))}
@@ -30,7 +30,7 @@ export default function LaunchPage() {
             "The floor share is written on-chain at launch and can never be changed. Holders can trust it.",
             "Graduated liquidity is locked forever; its fees keep feeding the floor.",
           ].map((t) => (
-            <li key={t} className="flex gap-3 text-muted"><span className="font-mono font-bold text-blue">→</span>{t}</li>
+            <li key={t} className="flex gap-3 text-muted"><span className="font-mono font-medium text-blue">→</span>{t}</li>
           ))}
         </ul>
       </div>
