@@ -14,7 +14,8 @@ interface PrivacyState {
   setOn: (b: boolean) => void;
   balance: bigint | null;
   refreshBalance: (signature?: string) => Promise<void>;
-  enable: () => Promise<void>;
+  /** Derive keys (one wallet signature) and open a session; returns it, or null if it failed (see error). */
+  enable: () => Promise<PrivateSession | null>;
   busy: boolean;
   error: string | null;
 }
@@ -46,9 +47,11 @@ export function PrivacyProvider({ account, children }: { account: UiWalletAccoun
       const s = await openSession(owner, new Uint8Array(signature));
       setSession(s);
       setOn(true);
-      setBalance(await s.balance());
+      setBalance(await s.balance().catch(() => null));
+      return s;
     } catch (e) {
       setError(explain(e));
+      return null;
     } finally {
       setBusy(false);
     }

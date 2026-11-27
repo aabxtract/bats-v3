@@ -1,9 +1,9 @@
 // BATS on Cloudflare: one Worker hosts the indexer (HTTP API + Helius webhook) and runs the keeper on cron.
 // One cron trigger ("* * * * *") dispatches by minute so the account's cron-trigger limit isn't an issue:
-//   every minute  indexer catch-up      :00 :10 :20 ...  settle
+//   every minute  indexer catch-up      :00 :10 :20 ...  settle      :05 :15 :25 ...  refresh all vaults
 //   :00 :15 :30 :45  fee routing        :00              creator payouts
 import * as D from "@bats/db";
-import { catchUp } from "@bats/indexer/indexer";
+import { catchUp, refreshVaults } from "@bats/indexer/indexer";
 import { handleApi } from "@bats/indexer/api";
 import { makeCtx } from "@bats/keeper/ctx";
 import { payoutJob, routeJob, settleJob } from "@bats/keeper/jobs";
@@ -64,6 +64,7 @@ export default {
     const minute = new Date(ev.scheduledTime).getUTCMinutes();
     const tasks: Promise<unknown>[] = [index(env, "cron")];
     if (minute % 10 === 0) tasks.push(keeper(env, "settle"));
+    if (minute % 10 === 5) tasks.push(refreshVaults(env.RPC_URL, D.d1(env.DB)).then((r) => r.changed && console.log(`refresh: ${r.changed}/${r.checked} vaults changed`)));
     if (minute % 15 === 0) tasks.push(keeper(env, "route"));
     if (minute === 0) tasks.push(keeper(env, "payout"));
     const results = await Promise.allSettled(tasks);

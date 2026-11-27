@@ -17,6 +17,9 @@ export interface PrivateSession {
   borrowTx(borrowIxs: Instruction[], amount: bigint): Promise<Uint8Array>;
   /** Withdraw `amount` lamports from the private balance straight to `vault` (private backing). */
   backTx(vault: Address, amount: bigint): Promise<Uint8Array>;
+  /** One-time registration so others (e.g. the BATS keeper paying creators) can send to this wallet privately.
+   *  Undefined when this wallet is already registered with these keys. */
+  registrationTx(): Promise<Uint8Array | undefined>;
   /** Call after a confirmed private transaction so the next build sees the new state. */
   refresh(signature?: string): Promise<void>;
 }
@@ -66,6 +69,18 @@ export async function openSession(owner: Address, derivationSeed: Uint8Array): P
       const tx = await spr.buildWithdrawalTransaction({ client, wallet, keys, feePayer: owner, recipient: vault, amount });
       return encode(tx);
     },
+    async registrationTx() {
+      const tx = await spr.buildRegistrationTransaction({ client, owner, address: keys.address() });
+      return tx === undefined ? undefined : encode(tx);
+    },
     refresh: sync,
   };
+}
+
+/** The exact text a creator signs to choose payouts. Must match payoutPrefMessage in packages/db (verified server-side). */
+export function payoutPrefMessage(creator: string, priv: boolean, ts: number): string {
+  return `BATS payout preference
+wallet: ${creator}
+payouts: ${priv ? "private" : "public"}
+time: ${ts}`;
 }

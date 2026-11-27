@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS floor_history (
   mint TEXT NOT NULL, slot INTEGER NOT NULL, block_time INTEGER, backing TEXT NOT NULL, supply TEXT NOT NULL,
   floor_per_token REAL NOT NULL, PRIMARY KEY (mint, slot)
 );
+CREATE TABLE IF NOT EXISTS creator_prefs (
+  creator TEXT PRIMARY KEY, private INTEGER NOT NULL, updated_at INTEGER NOT NULL, signature TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, job TEXT NOT NULL, mint TEXT, creator TEXT,
   fee TEXT, to_floor TEXT, creator_held TEXT, paid TEXT, burned TEXT, sig TEXT UNIQUE, note TEXT
@@ -47,6 +50,25 @@ export function d1(db: D1Like): Sql {
     first: async <T>(q: string, ...p: unknown[]) => ((await db.prepare(q).bind(...p).first()) as T | null) ?? null,
   };
 }
+/** Cloudflare D1 over its REST API (for jobs that run outside the Worker, e.g. GitHub Actions). */
+export function d1Http(accountId: string, databaseId: string, token: string): Sql {
+  const call = async (q: string, p: unknown[]) => {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ sql: q, params: p.map((v) => (typeof v === "bigint" ? v.toString() : v === undefined ? null : v)) }),
+    });
+    const j = (await r.json()) as { success: boolean; errors?: { message: string }[]; result?: { results: unknown[] }[] };
+    if (!j.success) throw new Error(`D1: ${j.errors?.map((e) => e.message).join("; ")}`);
+    return (j.result?.[0]?.results ?? []) as Record<string, unknown>[];
+  };
+  return {
+    run: async (q, ...p) => { await call(q, p); },
+    all: async <T>(q: string, ...p: unknown[]) => (await call(q, p)) as T[],
+    first: async <T>(q: string, ...p: unknown[]) => ((await call(q, p))[0] as T | undefined) ?? null,
+  };
+}
+
 /** Local SQLite (Node 24). Creates the schema. */
 export async function openSqlite(path: string): Promise<Sql> {
   const { DatabaseSync } = await import("node:sqlite");
@@ -150,3 +172,24 @@ export async function creatorBalances(db: Db): Promise<{ creator: string; owed: 
   return rows.map((r) => ({ creator: r.creator, owed: BigInt(r.owed) }));
 }
 export const creatorBalance = async (db: Db, creator: string) => (await creatorBalances(db)).find((r) => r.creator === creator)?.owed ?? 0n;
+
+// ---------- creator payout preference ----------
+export const getCreatorPref = async (db: Db, creator: string) =>
+  (await db.first<{ private: number; updated_at: number }>("SELECT private, updated_at FROM creator_prefs WHERE creator = ?", creator)) ?? null;
+export const setCreatorPref = (db: Db, creator: string, priv: boolean, updatedAt: number, signature: string) =>
+  db.run(
+    `INSERT INTO creator_prefs (creator, private, updated_at, signature) VALUES (?, ?, ?, ?)
+     ON CONFLICT(creator) DO UPDATE SET private = excluded.private, updated_at = excluded.updated_at, signature = excluded.signature
+     WHERE excluded.updated_at > creator_prefs.updated_at`,
+    creator, priv ? 1 : 0, updatedAt, signature,
+  );
+export const privateCreators = async (db: Db) =>
+  new Set((await db.all<{ creator: string }>("SELECT creator FROM creator_prefs WHERE private = 1")).map((r) => r.creator));
+
+/** The exact message a creator signs to choose public or private payouts. */
+export function payoutPrefMessage(creator: string, priv: boolean, ts: number): string {
+  return `BATS payout preference
+wallet: ${creator}
+payouts: ${priv ? "private" : "public"}
+time: ${ts}`;
+}

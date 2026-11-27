@@ -6,7 +6,8 @@ import { getBase64Encoder, type Address } from "@solana/kit";
 import * as B from "@bats/sdk";
 import * as D from "@bats/db";
 import * as L from "@bats/launch";
-import { sendLegacy, sendV0, why, type Ctx } from "./ctx.ts";
+import bs58 from "bs58";
+import { confirm, sendLegacy, sendV0, why, type Ctx } from "./ctx.ts";
 
 const b64 = getBase64Encoder();
 
@@ -88,17 +89,31 @@ async function routeGraduated(c: Ctx, v: B.VaultState, mint: PublicKey) {
 // ---------- payouts: creator share held by the fee router -> creator wallet ----------
 export async function payoutJob(c: Ctx, minLamports: bigint, reserveLamports: bigint) {
   let paid = 0;
+  // Creators who chose private payouts are paid by the private-payouts job (needs the privacy SDK; runs in Node).
+  const privateSet = await D.privateCreators(c.db);
   for (const { creator, owed } of await D.creatorBalances(c.db)) {
-    if (owed < minLamports) continue;
+    if (owed < minLamports || privateSet.has(creator)) continue;
     const balance = BigInt(await c.conn.getBalance(c.keeper.publicKey, "confirmed"));
     if (balance - owed < reserveLamports) {
       c.log(`payout skipped for ${creator}: keeper balance ${balance} too low to pay ${owed} and keep ${reserveLamports}`);
       continue;
     }
     try {
+      // Sign -> record under that signature -> send, so a failed DB write can never cause a second payment.
       const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: c.keeper.publicKey, toPubkey: new PublicKey(creator), lamports: owed }));
-      const sig = await sendLegacy(c, tx);
+      const { blockhash, lastValidBlockHeight } = await c.conn.getLatestBlockhash("confirmed");
+      tx.recentBlockhash = blockhash;
+      tx.feePayer = c.keeper.publicKey;
+      tx.sign(c.keeper);
+      const sig = bs58.encode(tx.signature!);
       await D.addLedger(c.db, { job: "payout", creator, paid: owed, sig });
+      try {
+        await c.conn.sendRawTransaction(tx.serialize());
+        await confirm(c, sig, lastValidBlockHeight);
+      } catch (e) {
+        await c.db.run("DELETE FROM ledger WHERE sig = ?", sig); // not paid: still owed
+        throw e;
+      }
       c.log(`paid ${creator} ${owed} lamports`);
       paid++;
     } catch (e) {

@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "start": "node src/main.ts",
-    "once": "node src/main.ts --once"
+    "once": "node src/main.ts --once",
+    "private-payouts": "node src/private-payouts.ts"
   },
   "dependencies": {
     "@bats/db": "workspace:*",
     "@bats/launch": "workspace:*",
     "@bats/sdk": "workspace:*",
+    "@heliuslabs/spr": "0.9.0-alpha",
     "@meteora-ag/cp-amm-sdk": "1.5.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "1.5.13",
     "@solana/kit": "^8.6.0",

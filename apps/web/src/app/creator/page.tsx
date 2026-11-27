@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSelectedWalletAccount } from "@solana/react";
 import { listVaults, short, sol, type VaultListing } from "@/lib/solana";
 import { INDEXER_URL, creator as fetchCreator } from "@/lib/indexer";
+import { PrivacyProvider } from "@/components/Privacy";
+import { PayoutPreference } from "@/components/PayoutPreference";
 
 export default function CreatorPage() {
   const [account] = useSelectedWalletAccount();
@@ -24,7 +26,7 @@ export default function CreatorPage() {
         <ol className="list-decimal space-y-1 pl-5">
           <li><b className="text-paper">0.5% of every loan</b> taken against the token, paid to your wallet on-chain as the loan opens.</li>
           <li><b className="text-paper">Your share of trading fees</b> on launchpad tokens, held by the BATS fee router and paid out automatically.</li>
-          <li>Private payouts to a Helius ring balance are coming.</li>
+          <li>Choose <b className="text-paper">private payouts</b> below and your share lands in your Helius Privacy Rings balance instead of your wallet.</li>
         </ol>
       </div>
       {!account ? (
@@ -53,6 +55,11 @@ export default function CreatorPage() {
           </div>
           <p className="max-w-xs text-right text-xs text-faint">Paid to your wallet automatically once it reaches 0.01 SOL. Every payout is on the public ledger.</p>
         </div>
+      )}
+      {account && (
+        <PrivacyProvider account={account}>
+          <PayoutPreference account={account} />
+        </PrivacyProvider>
       )}
       {!INDEXER_URL && <p className="text-xs text-faint">Fee-share balances appear when the indexer is connected.</p>}
     </div>

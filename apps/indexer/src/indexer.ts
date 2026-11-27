@@ -144,3 +144,41 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
   }
   return { transactions: batch.length, events, vaults: touched.size, more };
 }
+
+/**
+ * Re-read every known vault from chain and snapshot any that changed. Catches SOL that reaches a vault outside the
+ * program (private backing from a Privacy Rings balance, plain transfers), which catch-up can't see.
+ * Two RPC calls per 100 vaults.
+ */
+export async function refreshVaults(rpcUrl: string, db: D.Db): Promise<{ checked: number; changed: number }> {
+  const rpc = createSolanaRpc(rpcUrl);
+  const fetcher = B.rpcFetcher(rpc);
+  const rows = (await D.listVaults(db)) as { mint: string; vault: string; backing: string; supply: string; debt: string }[];
+  if (!rows.length) return { checked: 0, changed: 0 };
+  const [rentAcc] = await fetcher([B.RENT_SYSVAR]);
+  const rent = B.decodeRent(rentAcc!.data);
+  const slot = Number(await rpc.getSlot({ commitment: "confirmed" }).send());
+  const now = Math.floor(Date.now() / 1000);
+  let changed = 0;
+  for (let i = 0; i < rows.length; i += 50) {
+    const chunk = rows.slice(i, i + 50);
+    const accs = await fetcher([...chunk.map((r) => address(r.vault)), ...chunk.map((r) => address(r.mint))]);
+    for (let j = 0; j < chunk.length; j++) {
+      const r = chunk[j], va = accs[j], ma = accs[chunk.length + j];
+      if (!va || !ma || va.owner !== B.FLOOR_PROGRAM) continue;
+      const vault = B.decodeVault(va.data);
+      const mint = B.decodeMint(ma.data);
+      const f = B.floorOf(va.lamports, vault.debt, mint.supply, rent);
+      if (f.backing.toString() === r.backing && f.supply.toString() === r.supply && vault.debt.toString() === r.debt) continue;
+      const fpt = (f.floor * 10 ** mint.decimals) / 1e9;
+      await D.upsertVault(db, {
+        mint: r.mint, vault: r.vault, tokenProgram: vault.tokenProgram, creator: vault.creator, floorBps: vault.floorBps,
+        backing: f.backing.toString(), liquid: f.liquid.toString(), debt: vault.debt.toString(), supply: f.supply.toString(),
+        decimals: mint.decimals, floorPerToken: fpt, createdAt: Number(vault.createdAt), updatedSlot: slot,
+      });
+      await D.addFloorSnapshot(db, { mint: r.mint, slot, blockTime: now, backing: f.backing.toString(), supply: f.supply.toString(), floorPerToken: fpt });
+      changed++;
+    }
+  }
+  return { checked: rows.length, changed };
+}
