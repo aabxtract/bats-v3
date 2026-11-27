@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { HomeStats } from "@/components/HomeStats";
 import { Walkthrough } from "@/components/Walkthrough";
-import { CoinCloud } from "@/components/CoinCloud";
+import { CoinCloud, EdgeCoins } from "@/components/CoinCloud";
 import { LendEstimator } from "@/components/LendEstimator";
 import { PrivateCard } from "@/components/PrivateCard";
 
@@ -120,7 +120,11 @@ export default function Landing() {
             </ul>
             <p className="mt-10 text-sm text-white/40">The loan itself and trades stay public. Stock payouts can&apos;t be private.</p>
           </div>
-          <PrivateCard />
+          <div className="relative">
+            <img src="/brands/helius.svg" alt="" aria-hidden
+              className="pointer-events-none absolute left-1/2 top-1/2 w-[115%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-[0.09] mix-blend-screen blur-[1px]" />
+            <div className="relative"><PrivateCard /></div>
+          </div>
         </div>
       </section>
 
@@ -203,7 +207,8 @@ export default function Landing() {
       </Section>
 
       {/* closing */}
-      <section data-reveal="" className="pb-20 pt-8 text-center md:pb-28">
+      <section data-reveal="" className="relative mb-16 overflow-hidden rounded-[32px] bg-panel px-6 py-24 text-center md:mb-24 md:py-32">
+        <EdgeCoins />
         <h2 className="display mx-auto max-w-2xl text-[clamp(30px,3.4vw,46px)]">Make your memes worth more.</h2>
         <p className="mx-auto mt-5 max-w-md text-lg text-muted">Launch one with a floor, or borrow against one you already hold.</p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-7">
