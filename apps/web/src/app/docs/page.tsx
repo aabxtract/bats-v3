@@ -243,7 +243,7 @@ export default function Docs() {
 
         <h2 id="risks">Risks</h2>
         <ul>
-          <li><strong>The program is unaudited.</strong> The per-vault cap limits what a bug could cost. Don&apos;t put in more than you can lose.</li>
+          <li><strong>Smart-contract risk.</strong> Like any on-chain program, a bug could cost funds. The per-vault cap limits what one could cost. Don&apos;t put in more than you can lose.</li>
           <li><strong>Liquidity, not price, is the limit on redeems.</strong> If much of a vault is on loan, large redeems may wait for repayments or expiries.</li>
           <li><strong>Floors on large-supply tokens start very small.</strong> Judge a floor by its ratio to price and how fast it grows.</li>
           <li><strong>Launch fee routing trusts the BATS keeper</strong> to forward fees. Every claim, deposit and payout is on the keeper wallet&apos;s on-chain history.</li>
