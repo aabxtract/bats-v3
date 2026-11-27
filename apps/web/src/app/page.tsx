@@ -141,10 +141,10 @@ export default function Landing() {
       <Section>
         <div className="grid items-center gap-12 rounded-[28px] bg-panel p-7 md:p-12 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <span className="tag tag-orange text-[13px]">Coming soon</span>
+            <span className="tag tag-orange text-[13px]">Early access</span>
             <h2 className="display mt-5 text-[clamp(28px,3vw,40px)]">Loans for AI agents.</h2>
             <p className="mt-4 max-w-md text-[17px] leading-relaxed text-muted">
-              Agents that hold tokens will be able to borrow against them on their own: no forms, no oracle, no liquidation
+              Agents that hold tokens can borrow against them on their own, through an MCP server: no forms, no oracle, no liquidation
               risk to manage. Just a floor and a loan.
             </p>
           </div>

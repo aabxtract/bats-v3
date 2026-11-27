@@ -368,3 +368,130 @@ describe("pause + cap", () => {
     await ok([squads], withSigner([B.setConfigIx({ admin: squads.address, config, treasury: treasury.address, maxBacking: 0n, paused: false, launchAuthority: launcher.address })], squads));
   });
 });
+
+describe("lending pools", () => {
+  // Launchpad vault with a creator, 100 SOL backing, 1e12 supply. Alice holds tokens; Bob and Carol lend.
+  let mint: Address, tp: Address, carol: KeyPairSigner, aliceAta: Address;
+  const SUPPLY = 1_000_000_000_000n;
+  const poolView = async () => B.loadPool(fetcher, await view(mint));
+  const pos = async (who: Address) => B.loadPosition(fetcher, (await poolView()).pool, who);
+  before(async () => {
+    carol = await generateKeyPairSigner();
+    svm.airdrop(carol.address, lamports(1_000n * SOL));
+    ({ mint, tp } = await makeMint({ supply: SUPPLY }));
+    await ok([alice], withSigner(await B.attachIxs({ payer: alice.address, mint, tokenProgram: tp, floorBps: 5000, launchpad: { launchAuthority: launcher.address, creator: creator.address } }), alice, launcher));
+    await ok([bob], withSigner(await B.backIxs({ depositor: bob.address, mint, lamports: 100n * SOL }), bob));
+    aliceAta = await giveTokens(alice.address, mint, tp, SUPPLY);
+  });
+
+  test("first deposit must be >= 0.01 SOL; deposit creates the pool and mints shares 1:1", async () => {
+    const v = await view(mint);
+    await fails([bob], withSigner(await B.poolDepositIxs(v, await poolView(), { lender: bob.address, lamports: 1_000_000n }), bob), 21);
+    await ok([bob], withSigner(await B.poolDepositIxs(v, await poolView(), { lender: bob.address, lamports: 20n * SOL }), bob));
+    const pv = await poolView();
+    assert.equal(pv.state!.totalShares, 20n * SOL);
+    assert.equal(pv.available, 20n * SOL);
+    assert.equal((await pos(bob.address))!.shares, 20n * SOL);
+  });
+
+  test("pool borrow: same quote as a vault loan, 1% stays in the pool, floor and vault debt untouched", async () => {
+    const v0 = await view(mint);
+    const pv0 = await poolView();
+    const collateral = SUPPLY / 10n; // floor value 10 SOL -> principal 9 SOL
+    const { ixs, quote } = await B.poolBorrowIxs(v0, pv0, { borrower: alice.address, collateral, termSecs: 7n * DAY });
+    assert.equal(quote.principal, 9n * SOL);
+    const [t0, c0] = [bal(treasury.address), bal(creator.address)];
+    await ok([alice], withSigner(ixs, alice));
+    const v1 = await view(mint), pv1 = await poolView();
+    assert.equal(bal(treasury.address) - t0, quote.toTreasury);
+    assert.equal(bal(creator.address) - c0, quote.toCreator);
+    assert.equal(quote.toPool, (9n * SOL) / 100n);
+    assert.equal(pv1.state!.lent, 9n * SOL);
+    assert.equal(pv1.state!.locked, collateral);
+    assert.equal(pv1.value, pv0.value + quote.toPool, "pool value grows by the lenders' fee share");
+    assert.equal(v1.vault.debt, 0n);
+    assert.equal(v1.floor.backing, v0.floor.backing, "pool loans leave the floor alone");
+    assert.equal(tokenBal(await B.ata(pv1.pool, mint, tp)), collateral);
+    assert.ok(await B.loadPoolLoan(fetcher, mint, alice.address));
+  });
+
+  test("late lender gets shares at the higher value and can leave in full", async () => {
+    const v = await view(mint);
+    await ok([carol], withSigner(await B.poolDepositIxs(v, await poolView(), { lender: carol.address, lamports: 10n * SOL }), carol));
+    const pv = await poolView();
+    const carolShares = (await pos(carol.address))!.shares;
+    assert.ok(carolShares < 10n * SOL, "each share is worth more than 1 lamport now");
+    assert.ok(B.positionValue(pv, await pos(carol.address)) <= 10n * SOL);
+    await fails([bob], withSigner(await B.poolWithdrawIxs(pv, { lender: bob.address, shares: 20n * SOL + 1n }), bob), 9);
+    const c0 = bal(carol.address);
+    await ok([carol], withSigner(await B.poolWithdrawIxs(pv, { lender: carol.address, shares: carolShares }), carol));
+    assert.ok(bal(carol.address) > c0 + 10n * SOL - 10_000n, "carol gets her 10 SOL back (minus rounding)");
+    assert.equal(await pos(carol.address), null);
+  });
+
+  test("a withdraw that needs lent-out SOL fails until the loan is repaid", async () => {
+    const pv = await poolView();
+    const bobShares = (await pos(bob.address))!.shares;
+    await fails([bob], withSigner(await B.poolWithdrawIxs(pv, { lender: bob.address, shares: bobShares }), bob), 10);
+  });
+
+  test("40% collateral cap per pool", async () => {
+    await giveTokens(bob.address, mint, tp, SUPPLY / 2n);
+    const { ixs } = await B.poolBorrowIxs(await view(mint), await poolView(), { borrower: bob.address, collateral: (SUPPLY * 31n) / 100n, termSecs: DAY });
+    await fails([bob], withSigner(ixs, bob), 20);
+  });
+
+  test("escrow must belong to the pool", async () => {
+    const v = await view(mint), pv = await poolView();
+    const wrong = B.poolBorrowIx({
+      borrower: bob.address, borrowerToken: await B.ata(bob.address, mint, tp), escrow: await B.ata(v.vaultAddress, mint, tp),
+      mint, vault: v.vaultAddress, pool: pv.pool, loan: await B.poolLoanPda(pv.pool, bob.address), config,
+      treasury: treasury.address, creator: creator.address, tokenProgram: tp, collateral: 1_000_000n, termSecs: DAY,
+    });
+    await fails([bob], withSigner([wrong], bob), 2);
+  });
+
+  test("extend pays the 2% again, lenders' share into the pool", async () => {
+    const pv0 = await poolView();
+    const l0 = (await B.loadPoolLoan(fetcher, mint, alice.address))!;
+    await ok([alice], withSigner(await B.poolExtendIxs(await view(mint), { borrower: alice.address, termSecs: 10n * DAY }), alice));
+    const pv1 = await poolView();
+    assert.equal(pv1.value - pv0.value, B.poolExtendFee(l0.principal, true).toPool);
+    assert.ok((await B.loadPoolLoan(fetcher, mint, alice.address))!.expiresAt > l0.expiresAt);
+  });
+
+  test("repay returns SOL to the pool and collateral to the borrower; the lender exits with yield", async () => {
+    const l = (await B.loadPoolLoan(fetcher, mint, alice.address))!;
+    const before = tokenBal(aliceAta);
+    await ok([alice], withSigner(await B.poolRepayIxs(await view(mint), { borrower: alice.address }), alice));
+    assert.equal(tokenBal(aliceAta), before + l.collateral);
+    const pv = await poolView();
+    assert.equal(pv.state!.lent, 0n);
+    assert.equal(pv.state!.locked, 0n);
+    assert.equal(await B.loadPoolLoan(fetcher, mint, alice.address), null);
+    const b0 = bal(bob.address);
+    await ok([bob], withSigner(await B.poolWithdrawIxs(pv, { lender: bob.address, shares: (await pos(bob.address))!.shares }), bob));
+    assert.ok(bal(bob.address) - b0 > 20n * SOL + (9n * SOL) / 100n, "bob earned the lenders' fee share on borrow and extend");
+  });
+
+  test("settle: not before expiry; after, collateral is redeemed at the floor for the pool, the floor rises, the pool is made whole", async () => {
+    await ok([bob], withSigner(await B.poolDepositIxs(await view(mint), await poolView(), { lender: bob.address, lamports: 20n * SOL }), bob));
+    const collateral = SUPPLY / 20n;
+    const { ixs, quote } = await B.poolBorrowIxs(await view(mint), await poolView(), { borrower: alice.address, collateral, termSecs: DAY });
+    await ok([alice], withSigner(ixs, alice));
+    await fails([admin], withSigner(await B.poolSettleIxs(await view(mint), { caller: admin.address, borrower: alice.address }), admin), 14);
+    warp(DAY + 1n);
+    const v0 = await view(mint), pv0 = await poolView();
+    const floorBefore = Number(v0.floor.backing) / Number(v0.floor.supply);
+    const settler = await generateKeyPairSigner();
+    svm.airdrop(settler.address, lamports(SOL));
+    await ok([settler], withSigner(await B.poolSettleIxs(v0, { caller: settler.address, borrower: alice.address }), settler));
+    const v1 = await view(mint), pv1 = await poolView();
+    assert.equal(supplyOf(mint), v0.floor.supply - collateral, "collateral burned");
+    assert.ok(Number(v1.floor.backing) / Number(v1.floor.supply) > floorBefore, "floor rose");
+    assert.equal(pv1.state!.lent, 0n);
+    assert.ok(pv1.value > pv0.value, "pool got back more than it lent (98% vs 90% of floor value)");
+    assert.ok(pv1.available >= pv0.available + quote.principal);
+    assert.equal(await B.loadPoolLoan(fetcher, mint, alice.address), null);
+  });
+});

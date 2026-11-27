@@ -16,21 +16,35 @@ async function programAccounts(c: Ctx, len: number) {
   return r.map((a) => ({ address: a.pubkey, data: b64.encode(a.account.data[0]) as Uint8Array }));
 }
 
-// ---------- settle: expired, unpaid loans (burns collateral, raises the floor) ----------
+// ---------- settle: expired, unpaid loans ----------
+// Vault loans: collateral burned, debt written off. Pool loans: collateral redeemed at the floor for the pool.
+// Both raise the floor. Vault and pool loans share a size; the first byte tells them apart (3 vs 6).
 export async function settleJob(c: Ctx) {
   const now = BigInt(Math.floor(Date.now() / 1000));
-  const loans = (await programAccounts(c, B.LOAN_LEN)).map((a) => B.decodeLoan(a.data)).filter((l) => l.expiresAt < now - 30n);
+  const all = await programAccounts(c, B.LOAN_LEN);
+  const loans = [
+    ...all.filter((a) => a.data[0] === 3).map((a) => ({ pool: false, ...B.decodeLoan(a.data) })),
+    ...all.filter((a) => a.data[0] === 6).map((a) => ({ pool: true, ...B.decodePoolLoan(a.data) })),
+  ].filter((l) => l.expiresAt < now - 30n);
   for (const loan of loans) {
     try {
-      const [v] = await c.fetcher([loan.vault]);
-      const view = await B.loadVault(c.fetcher, B.decodeVault(v!.data).mint);
+      // For pool loans the record's `vault` field holds the pool; its mint leads back to the vault.
+      const [acc] = await c.fetcher([loan.vault]);
+      const mint = loan.pool ? B.decodePool(acc!.data).mint : B.decodeVault(acc!.data).mint;
+      const view = await B.loadVault(c.fetcher, mint);
       if (!view) continue;
-      const ixs = await B.settleIxs(view, { caller: c.keeper.publicKey.toBase58() as Address, borrower: loan.borrower });
+      const caller = c.keeper.publicKey.toBase58() as Address;
+      const ixs = loan.pool
+        ? await B.poolSettleIxs(view, { caller, borrower: loan.borrower })
+        : await B.settleIxs(view, { caller, borrower: loan.borrower });
       const { blockhash, lastValidBlockHeight } = await c.conn.getLatestBlockhash("confirmed");
       const msg = new TransactionMessage({ payerKey: c.keeper.publicKey, recentBlockhash: blockhash, instructions: ixs.map(L.toLegacy) }).compileToV0Message();
       const sig = await sendV0(c, new VersionedTransaction(msg), lastValidBlockHeight);
-      await D.addLedger(c.db, { job: "settle", mint: view.mint, creator: view.vault.creator, paid: loan.principal, burned: loan.collateral, sig, note: `borrower ${loan.borrower}` });
-      c.log(`settled ${loan.borrower} on ${view.mint}: burned ${loan.collateral}`);
+      await D.addLedger(c.db, {
+        job: "settle", mint: view.mint, creator: view.vault.creator, paid: loan.principal, burned: loan.collateral, sig,
+        note: `${loan.pool ? "pool loan" : "loan"} · borrower ${loan.borrower}`,
+      });
+      c.log(`settled ${loan.pool ? "pool " : ""}loan ${loan.borrower} on ${view.mint}: burned ${loan.collateral}`);
     } catch (e) {
       c.log(`settle failed for ${loan.borrower} on ${loan.vault}: ${why(e)}`);
     }

@@ -49,7 +49,7 @@ Every script refuses mainnet unless you pass `--mainnet` (`scripts/cluster.ts` c
 
 | Role | Address | Needs SOL |
 | --- | --- | --- |
-| deployer (temporary upgrade authority) | `5Q6d5nKKiYij7zotMLQ2gNS5KGq7XxrWeXEXZW2tXzwD`, or replace `mainnet/deployer.json` with your own funded keypair | ~0.7 SOL (0.324 SOL rent stays locked in the program; a same-size deploy buffer is refunded) |
+| deployer (temporary upgrade authority) | `5Q6d5nKKiYij7zotMLQ2gNS5KGq7XxrWeXEXZW2tXzwD`, or replace `mainnet/deployer.json` with your own funded keypair | ~1.0 SOL (0.465 SOL rent stays locked in the 91 KB program; a same-size deploy buffer is refunded) |
 | keeper = DBC fee claimer + fee router | `G3jT8bgbj46iprJpMsPY8dZ7v7uV5vYJTMGv1FwVPM5G` | ~0.1 SOL (DBC config + transaction fees) |
 | launch authority (web server, signs launchpad vaults) | `2zTrsTGTpydjKj7fy76HYXKsfRbrkBnCsgEiwoocokqa` | none |
 | program | `DX4BjWYzK8mthqrsGSvvfiSGoZFweinEPQC23ykYQqe2` (`~/bats-keys/bats_floor_v2-keypair.json`) | none |

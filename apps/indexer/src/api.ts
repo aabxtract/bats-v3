@@ -2,7 +2,8 @@
 //   POST /webhooks/helius        Authorization: <HELIUS_WEBHOOK_SECRET>; any payload -> catch-up pass
 //   GET  /health                 cursor + counts
 //   GET  /vaults                 every vault, latest state
-//   GET  /vaults/:mint           vault + floor history + open loans + recent events
+//   GET  /vaults/:mint           vault + lending pool + floor history + open loans + recent events
+//   GET  /pools                  every lending pool with its token's name, image and floor
 //   GET  /events?mint=&limit=    recent floor-program events
 //   GET  /ledger?limit=          keeper ledger (fee routing, payouts, settles)
 //   GET  /creators/:wallet       creator share held by the fee router, their vaults and payout preference
@@ -52,10 +53,11 @@ export async function handleApi(req: Request, deps: ApiDeps): Promise<Response> 
       return json(200, { cursor: await D.getCursor(db), vaults: await n("vaults"), events: await n("events"), loans: await n("loans"), ledger: await n("ledger") });
     }
     if (p[0] === "vaults" && p.length === 1) return json(200, await D.listVaults(db));
+    if (p[0] === "pools" && p.length === 1) return json(200, await D.listPools(db));
     if (p[0] === "vaults" && p.length === 2) {
       const v = await D.getVault(db, p[1]);
       if (!v) return json(404, { error: "unknown vault" });
-      return json(200, { vault: v, history: await D.floorHistory(db, p[1]), loans: await D.openLoans(db, p[1]), events: await D.recentEvents(db, { mint: p[1], limit: 50 }) });
+      return json(200, { vault: v, pool: await D.getPool(db, p[1]), history: await D.floorHistory(db, p[1]), loans: await D.openLoans(db, p[1]), events: await D.recentEvents(db, { mint: p[1], limit: 50 }) });
     }
     if (url.pathname === "/events") return json(200, await D.recentEvents(db, { mint: url.searchParams.get("mint") ?? undefined, limit }));
     if (url.pathname === "/ledger") return json(200, await D.ledgerRows(db, limit));

@@ -23,7 +23,11 @@ CREATE TABLE IF NOT EXISTS vaults (
 );
 CREATE TABLE IF NOT EXISTS loans (
   vault TEXT NOT NULL, borrower TEXT NOT NULL, mint TEXT NOT NULL, collateral TEXT NOT NULL, principal TEXT NOT NULL,
-  expires_at INTEGER NOT NULL, PRIMARY KEY (vault, borrower)
+  expires_at INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'vault', PRIMARY KEY (vault, borrower)
+);
+CREATE TABLE IF NOT EXISTS pools (
+  mint TEXT PRIMARY KEY, pool TEXT NOT NULL, total_shares TEXT NOT NULL, lent TEXT NOT NULL, locked TEXT NOT NULL,
+  available TEXT NOT NULL, value TEXT NOT NULL, updated_slot INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS floor_history (
   mint TEXT NOT NULL, slot INTEGER NOT NULL, block_time INTEGER, backing TEXT NOT NULL, supply TEXT NOT NULL,
@@ -138,15 +142,32 @@ export const floorHistory = (db: Db, mint: string, limit = 500) =>
   db.all("SELECT slot, block_time, backing, supply, floor_per_token FROM floor_history WHERE mint = ? ORDER BY slot ASC LIMIT ?", mint, limit);
 
 // ---------- loans ----------
-export const upsertLoan = (db: Db, l: { vault: string; borrower: string; mint: string; collateral: string; principal: string; expiresAt: number }) =>
+/** `vault` is the loan's lender: the vault for vault loans, the pool for pool loans (kind = "pool"). */
+export const upsertLoan = (db: Db, l: { vault: string; borrower: string; mint: string; collateral: string; principal: string; expiresAt: number; kind?: "vault" | "pool" }) =>
   db.run(
-    `INSERT INTO loans (vault, borrower, mint, collateral, principal, expires_at) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO loans (vault, borrower, mint, collateral, principal, expires_at, kind) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(vault, borrower) DO UPDATE SET collateral = excluded.collateral, principal = excluded.principal, expires_at = excluded.expires_at`,
-    l.vault, l.borrower, l.mint, l.collateral, l.principal, l.expiresAt,
+    l.vault, l.borrower, l.mint, l.collateral, l.principal, l.expiresAt, l.kind ?? "vault",
   );
 export const deleteLoan = (db: Db, vault: string, borrower: string) => db.run("DELETE FROM loans WHERE vault = ? AND borrower = ?", vault, borrower);
 export const openLoans = (db: Db, mint?: string) =>
   mint ? db.all("SELECT * FROM loans WHERE mint = ?", mint) : db.all("SELECT * FROM loans");
+
+// ---------- lending pools ----------
+export interface PoolRow { mint: string; pool: string; totalShares: string; lent: string; locked: string; available: string; value: string; updatedSlot: number }
+export const upsertPool = (db: Db, p: PoolRow) =>
+  db.run(
+    `INSERT INTO pools (mint, pool, total_shares, lent, locked, available, value, updated_slot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(mint) DO UPDATE SET total_shares = excluded.total_shares, lent = excluded.lent, locked = excluded.locked,
+       available = excluded.available, value = excluded.value, updated_slot = excluded.updated_slot`,
+    p.mint, p.pool, p.totalShares, p.lent, p.locked, p.available, p.value, p.updatedSlot,
+  );
+export const getPool = (db: Db, mint: string) => db.first("SELECT * FROM pools WHERE mint = ?", mint);
+export const listPools = (db: Db) =>
+  db.all(`SELECT p.*, v.symbol, v.name, v.image, v.floor_per_token, v.backing FROM pools p LEFT JOIN vaults v ON v.mint = p.mint
+          ORDER BY CAST(p.value AS INTEGER) DESC`);
+export const poolMintByAddress = async (db: Db, pool: string) =>
+  (await db.first<{ mint: string }>("SELECT mint FROM pools WHERE pool = ?", pool))?.mint ?? null;
 
 // ---------- ledger ----------
 export interface LedgerEntry {

@@ -51,7 +51,7 @@ export const ERRORS: Record<number, string> = {
   5: "FreezeAuthorityLive", 6: "ExtensionNotAllowed", 7: "Paused", 8: "CapExceeded",
   9: "ZeroAmount", 10: "InsufficientLiquidity", 11: "DebtCapExceeded", 12: "BadTerm",
   13: "LoanExists", 14: "LoanNotExpired", 15: "LoanExpired", 16: "Unauthorized",
-  17: "CreatorAlreadySet", 18: "BadFloorShare", 19: "MathOverflow",
+  17: "CreatorAlreadySet", 18: "BadFloorShare", 19: "MathOverflow", 20: "PoolCapExceeded", 21: "PoolTooSmall",
 };
 
 const enc = getAddressEncoder();
@@ -260,3 +260,4 @@ export function createAtaIdempotentIx(a: { payer: Address; ata: Address; owner: 
 }
 
 export * from "./client.ts";
+export * from "./pool.ts";

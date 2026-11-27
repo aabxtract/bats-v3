@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { num } from "@/lib/solana";
 
-// Proposed lending-pool economics (set finally before pools ship): lenders earn 1% of every pool-funded loan.
+// Lenders earn 1% of every pool-funded loan (the program keeps that share of the 2% fee in the pool).
 const LENDER_FEE = 0.01;
 
 /** Earnings calculator for a lending pool. Every input is visible; nothing here is a live rate. */
@@ -22,8 +22,8 @@ export function LendEstimator() {
         <Slider label="Share of the pool on loan" value={util} unit="%" min={5} max={95} step={5} onChange={setUtil} />
         <Slider label="Average loan length" value={term} unit={term === 1 ? "day" : "days"} min={1} max={30} step={1} onChange={setTerm} />
         <p className="text-xs leading-relaxed text-subtle">
-          Assumes lenders earn 1% of every loan the pool funds (proposed; final split set before launch), loans renew at the
-          same rate, and no fees are compounded. Real earnings depend on demand.
+          Lenders earn 1% of every loan the pool funds (1.5% when the token has no creator). Assumes loans renew at the same
+          rate and nothing is compounded. Real earnings depend on how much people borrow.
         </p>
       </div>
       <div className="flex flex-col justify-between gap-8 rounded-[20px] bg-night p-6 text-white md:p-7">

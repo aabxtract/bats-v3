@@ -17,3 +17,9 @@ default = []
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
 
+# Smallest deployable binary (deploy rent scales with size). overflow-checks stays on.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+overflow-checks = true

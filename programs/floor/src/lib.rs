@@ -13,6 +13,11 @@
 //!   settle   -> collateral burned, debt written off; debt <= collateral x floor
 //!
 //! Exits (redeem, repay, settle) never check the pause flag.
+//!
+//! Lending pools (one per token) add a second source of loans. Lenders deposit SOL for shares; pool loans use the same
+//! terms as vault loans, but 1% of the 2% fee stays in the pool for lenders. Pool loans don't touch the vault's debt,
+//! so they don't move the floor. An expired pool loan is settled like a redeem: the pool's escrowed collateral is burned
+//! and the vault pays the pool 98% of its floor value (>= the loan, which is at most 90%); the floor rises.
 
 #![cfg_attr(target_os = "solana", no_std)]
 
@@ -55,6 +60,8 @@ const MAX_DEBT_BPS: u128 = 5_000; // total debt <= 50% of backing
 const MIN_FLOOR_BPS: u16 = 2_000; // launchpad split: floor share >= 20%
 const MIN_TERM: i64 = 86_400; // 1 day
 const MAX_TERM: i64 = 30 * 86_400; // 30 days
+const MAX_POOL_COLLATERAL_BPS: u128 = 4_000; // collateral escrowed by a pool <= 40% of supply
+const MIN_FIRST_POOL_DEPOSIT: u64 = 10_000_000; // 0.01 SOL: blocks share-price games on an empty pool
 
 // ---------- Errors ----------
 #[repr(u32)]
@@ -78,6 +85,8 @@ pub enum BatsError {
     CreatorAlreadySet,
     BadFloorShare,
     MathOverflow,
+    PoolCapExceeded,
+    PoolTooSmall,
 }
 impl From<BatsError> for ProgramError {
     fn from(e: BatsError) -> Self {
@@ -96,9 +105,14 @@ macro_rules! req {
 const CONFIG_DISC: u8 = 1;
 const VAULT_DISC: u8 = 2;
 const LOAN_DISC: u8 = 3;
+const POOL_DISC: u8 = 4;
+const POSITION_DISC: u8 = 5;
+const POOL_LOAN_DISC: u8 = 6;
 const CONFIG_LEN: usize = 112;
 const VAULT_LEN: usize = 120;
 const LOAN_LEN: usize = 96;
+const POOL_LEN: usize = 96;
+const POSITION_LEN: usize = 80;
 
 #[derive(Clone, Copy)]
 struct Config {
@@ -191,9 +205,15 @@ struct Loan {
 }
 impl Loan {
     fn load(ai: &AccountInfo) -> Result<Self, ProgramError> {
+        Self::load_kind(ai, LOAN_DISC)
+    }
+    fn store(&self, ai: &AccountInfo) -> ProgramResult {
+        self.store_kind(ai, LOAN_DISC)
+    }
+    fn load_kind(ai: &AccountInfo, disc: u8) -> Result<Self, ProgramError> {
         req!(ai.is_owned_by(&ID), BatsError::BadAccount);
         let d = ai.try_borrow_data()?;
-        req!(d.len() == LOAN_LEN && d[0] == LOAN_DISC, BatsError::BadAccount);
+        req!(d.len() == LOAN_LEN && d[0] == disc, BatsError::BadAccount);
         Ok(Self {
             bump: d[1],
             vault: d[2..34].try_into().unwrap(),
@@ -203,15 +223,86 @@ impl Loan {
             expires_at: i64::from_le_bytes(d[82..90].try_into().unwrap()),
         })
     }
-    fn store(&self, ai: &AccountInfo) -> ProgramResult {
+    fn store_kind(&self, ai: &AccountInfo, disc: u8) -> ProgramResult {
         let mut d = ai.try_borrow_mut_data()?;
-        d[0] = LOAN_DISC;
+        d[0] = disc;
         d[1] = self.bump;
         d[2..34].copy_from_slice(&self.vault);
         d[34..66].copy_from_slice(&self.borrower);
         d[66..74].copy_from_slice(&self.collateral.to_le_bytes());
         d[74..82].copy_from_slice(&self.principal.to_le_bytes());
         d[82..90].copy_from_slice(&self.expires_at.to_le_bytes());
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Pool {
+    bump: u8,
+    mint: Pubkey,
+    total_shares: u64,
+    lent: u64,   // outstanding principal of this pool's loans
+    locked: u64, // collateral (token base units) escrowed for this pool's loans
+}
+impl Pool {
+    fn load(ai: &AccountInfo) -> Result<Self, ProgramError> {
+        req!(ai.is_owned_by(&ID), BatsError::BadAccount);
+        let d = ai.try_borrow_data()?;
+        req!(d.len() == POOL_LEN && d[0] == POOL_DISC, BatsError::BadAccount);
+        let mint: Pubkey = d[2..34].try_into().unwrap();
+        let (pda, _) = find_program_address(&[b"pool", &mint], &ID);
+        req!(ai.key() == &pda, BatsError::BadAccount);
+        Ok(Self {
+            bump: d[1],
+            mint,
+            total_shares: u64::from_le_bytes(d[34..42].try_into().unwrap()),
+            lent: u64::from_le_bytes(d[42..50].try_into().unwrap()),
+            locked: u64::from_le_bytes(d[50..58].try_into().unwrap()),
+        })
+    }
+    fn store(&self, ai: &AccountInfo) -> ProgramResult {
+        let mut d = ai.try_borrow_mut_data()?;
+        d[0] = POOL_DISC;
+        d[1] = self.bump;
+        d[2..34].copy_from_slice(&self.mint);
+        d[34..42].copy_from_slice(&self.total_shares.to_le_bytes());
+        d[42..50].copy_from_slice(&self.lent.to_le_bytes());
+        d[50..58].copy_from_slice(&self.locked.to_le_bytes());
+        Ok(())
+    }
+    /// (value, available) in lamports: available = SOL held above rent, value = available + lent.
+    fn value(&self, ai: &AccountInfo) -> Result<(u128, u64), ProgramError> {
+        let avail = ai.lamports().checked_sub(rent_floor(POOL_LEN)?).ok_or(BatsError::MathOverflow)?;
+        Ok((avail as u128 + self.lent as u128, avail))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Position {
+    bump: u8,
+    pool: Pubkey,
+    owner: Pubkey,
+    shares: u64,
+}
+impl Position {
+    fn load(ai: &AccountInfo) -> Result<Self, ProgramError> {
+        req!(ai.is_owned_by(&ID), BatsError::BadAccount);
+        let d = ai.try_borrow_data()?;
+        req!(d.len() == POSITION_LEN && d[0] == POSITION_DISC, BatsError::BadAccount);
+        Ok(Self {
+            bump: d[1],
+            pool: d[2..34].try_into().unwrap(),
+            owner: d[34..66].try_into().unwrap(),
+            shares: u64::from_le_bytes(d[66..74].try_into().unwrap()),
+        })
+    }
+    fn store(&self, ai: &AccountInfo) -> ProgramResult {
+        let mut d = ai.try_borrow_mut_data()?;
+        d[0] = POSITION_DISC;
+        d[1] = self.bump;
+        d[2..34].copy_from_slice(&self.pool);
+        d[34..66].copy_from_slice(&self.owner);
+        d[66..74].copy_from_slice(&self.shares.to_le_bytes());
         Ok(())
     }
 }
@@ -329,6 +420,16 @@ pub mod math {
         let c = if has_creator { principal.checked_mul(super::ORIG_CREATOR_BPS)? / BPS } else { 0 };
         Some((principal, principal - orig, t, c))
     }
+    /// Shares minted for depositing `amount` into a pool worth `value` with `total_shares` outstanding.
+    pub fn pool_shares_for(amount: u128, value: u128, total_shares: u128) -> Option<u128> {
+        if total_shares == 0 || value == 0 { return Some(amount); }
+        amount.checked_mul(total_shares)?.checked_div(value)
+    }
+    /// Lamports paid for burning `shares` of a pool worth `value` (rounds down, in the pool's favour).
+    pub fn pool_amount_for(shares: u128, value: u128, total_shares: u128) -> Option<u128> {
+        if total_shares == 0 { return None; }
+        shares.checked_mul(value)?.checked_div(total_shares)
+    }
 }
 
 fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> ProgramResult {
@@ -437,6 +538,13 @@ pub fn process_instruction(
         8 => set_creator(accounts, rest),
         9 => set_config(accounts, rest),
         10 => set_admin(accounts, rest),
+        11 => pool_init(accounts),
+        12 => pool_deposit(accounts, rest),
+        13 => pool_withdraw(accounts, rest),
+        14 => pool_borrow(accounts, rest),
+        15 => pool_repay(accounts),
+        16 => pool_settle(accounts),
+        17 => pool_extend(accounts, rest),
         _ => Err(BatsError::InvalidInstruction.into()),
     }
 }
@@ -769,4 +877,267 @@ fn set_admin(accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     req!(new_admin != [0u8; 32], BatsError::BadAccount);
     cfg.admin = new_admin;
     cfg.store(config)
+}
+
+// ---------- Lending pools ----------
+
+/// 11. [payer (s,w), vault, pool (w), mint, system]. Permissionless, once per token with a floor vault.
+fn pool_init(accounts: &[AccountInfo]) -> ProgramResult {
+    let [payer, vault, pool, mint, _system, ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(payer.is_signer(), ProgramError::MissingRequiredSignature);
+    let v = Vault::load(vault)?;
+    req!(mint.key() == &v.mint, BatsError::BadAccount);
+    let (vpda, _) = find_program_address(&[b"vault", mint.key()], &ID);
+    req!(vault.key() == &vpda, BatsError::BadAccount);
+    let (pda, bump) = find_program_address(&[b"pool", mint.key()], &ID);
+    req!(pool.key() == &pda && pool.data_is_empty(), BatsError::BadAccount);
+    let bump_ref = [bump];
+    let s = seeds!(b"pool", mint.key(), &bump_ref);
+    create_pda(payer, pool, POOL_LEN, Signer::from(&s))?;
+    Pool { bump, mint: *mint.key(), total_shares: 0, lent: 0, locked: 0 }.store(pool)
+}
+
+/// 12. [lender (s,w), config, pool (w), position (w), system]  data: lamports u64
+fn pool_deposit(accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let [lender, config, pool, position, _system, ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(lender.is_signer(), ProgramError::MissingRequiredSignature);
+    let cfg = Config::load(config)?;
+    req!(!cfg.paused, BatsError::Paused);
+    let mut p = Pool::load(pool)?;
+    let amount = read_u64(data, 0)?;
+    req!(amount > 0, BatsError::ZeroAmount);
+    if p.total_shares == 0 {
+        req!(amount >= MIN_FIRST_POOL_DEPOSIT, BatsError::PoolTooSmall);
+    }
+    let (value, _) = p.value(pool)?;
+    let shares = to_u64(math::pool_shares_for(amount as u128, value, p.total_shares as u128).ok_or(BatsError::MathOverflow)?)?;
+    req!(shares > 0, BatsError::ZeroAmount);
+
+    let (pda, bump) = find_program_address(&[b"lend", pool.key(), lender.key()], &ID);
+    req!(position.key() == &pda, BatsError::BadAccount);
+    let mut pos = if position.data_is_empty() {
+        let bump_ref = [bump];
+        let s = seeds!(b"lend", pool.key(), lender.key(), &bump_ref);
+        create_pda(lender, position, POSITION_LEN, Signer::from(&s))?;
+        Position { bump, pool: *pool.key(), owner: *lender.key(), shares: 0 }
+    } else {
+        Position::load(position)?
+    };
+    req!(&pos.pool == pool.key() && &pos.owner == lender.key(), BatsError::BadAccount);
+
+    Transfer { from: lender, to: pool, lamports: amount }.invoke()?;
+    pos.shares = pos.shares.checked_add(shares).ok_or(BatsError::MathOverflow)?;
+    pos.store(position)?;
+    p.total_shares = p.total_shares.checked_add(shares).ok_or(BatsError::MathOverflow)?;
+    p.store(pool)
+}
+
+/// 13. [lender (s,w), pool (w), position (w)]  data: shares u64. Never paused; limited to SOL not lent out.
+fn pool_withdraw(accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let [lender, pool, position, ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(lender.is_signer(), ProgramError::MissingRequiredSignature);
+    let mut p = Pool::load(pool)?;
+    let mut pos = Position::load(position)?;
+    req!(&pos.pool == pool.key() && &pos.owner == lender.key(), BatsError::BadAccount);
+    let shares = read_u64(data, 0)?;
+    req!(shares > 0 && shares <= pos.shares, BatsError::ZeroAmount);
+    let (value, avail) = p.value(pool)?;
+    let amount = to_u64(math::pool_amount_for(shares as u128, value, p.total_shares as u128).ok_or(BatsError::MathOverflow)?)?;
+    req!(amount > 0, BatsError::ZeroAmount);
+    req!(amount <= avail, BatsError::InsufficientLiquidity);
+
+    pos.shares -= shares;
+    p.total_shares -= shares;
+    p.store(pool)?;
+    move_lamports(pool, lender, amount)?;
+    if pos.shares == 0 {
+        let rent = position.lamports();
+        move_lamports(position, lender, rent)?;
+        position.close()
+    } else {
+        pos.store(position)
+    }
+}
+
+/// 14. [borrower (s,w), borrower_token (w), escrow (w), mint, vault, pool (w), loan (w), config,
+///      treasury (w), creator (w), token_program, system]  data: collateral u64, term_secs i64
+/// Same terms as a vault loan, funded by the pool. `escrow` is a token account owned by the pool.
+fn pool_borrow(accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let [borrower, borrower_token, escrow, mint, vault, pool, loan, config, treasury, creator, token_program, _system, ..] =
+        accounts
+    else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(borrower.is_signer(), ProgramError::MissingRequiredSignature);
+    let cfg = Config::load(config)?;
+    req!(!cfg.paused, BatsError::Paused);
+    req!(treasury.key() == &cfg.treasury, BatsError::BadAccount);
+    let v = Vault::load(vault)?;
+    check_vault_accounts(vault, &v, mint, token_program)?;
+    if v.has_creator() {
+        req!(creator.key() == &v.creator, BatsError::BadAccount);
+    }
+    let mut p = Pool::load(pool)?;
+    req!(p.mint == v.mint, BatsError::BadAccount);
+    check_token_account(borrower_token, token_program.key(), mint.key(), borrower.key())?;
+    check_token_account(escrow, token_program.key(), mint.key(), pool.key())?;
+
+    let collateral = read_u64(data, 0)?;
+    let term = read_i64(data, 8)?;
+    req!(collateral > 0, BatsError::ZeroAmount);
+    req!((MIN_TERM..=MAX_TERM).contains(&term), BatsError::BadTerm);
+
+    let (pda, loan_bump) = find_program_address(&[b"ploan", pool.key(), borrower.key()], &ID);
+    req!(loan.key() == &pda, BatsError::BadAccount);
+    req!(loan.data_is_empty() && !loan.is_owned_by(&ID), BatsError::LoanExists);
+
+    let (supply, decimals) = mint_supply_decimals(mint)?;
+    let locked = p.locked.checked_add(collateral).ok_or(BatsError::MathOverflow)?;
+    req!(locked as u128 <= mul_div(supply as u128, MAX_POOL_COLLATERAL_BPS, BPS)?, BatsError::PoolCapExceeded);
+    let (b, _) = backing(vault, v.debt)?;
+    let (principal, to_borrower, to_treasury, to_creator) =
+        math::borrow_quote(collateral as u128, b, supply as u128, v.has_creator()).ok_or(BatsError::MathOverflow)?;
+    req!(principal > 0, BatsError::ZeroAmount);
+    // Out of the pool: borrower + treasury + creator. The rest of the fee (1%, or 1.5% with no creator) stays: lenders' yield.
+    let out = to_borrower + to_treasury + to_creator;
+    let (_, avail) = p.value(pool)?;
+    req!(out <= avail as u128, BatsError::InsufficientLiquidity);
+    let (to_borrower, to_treasury, to_creator) = (to_u64(to_borrower)?, to_u64(to_treasury)?, to_u64(to_creator)?);
+
+    token_transfer_checked(token_program, borrower_token, mint, escrow, borrower, collateral, decimals, &[])?;
+    let bump_ref = [loan_bump];
+    let s = seeds!(b"ploan", pool.key(), borrower.key(), &bump_ref);
+    create_pda(borrower, loan, LOAN_LEN, Signer::from(&s))?;
+
+    let principal = to_u64(principal)?;
+    Loan {
+        bump: loan_bump,
+        vault: *pool.key(),
+        borrower: *borrower.key(),
+        collateral,
+        principal,
+        expires_at: Clock::get()?.unix_timestamp + term,
+    }
+    .store_kind(loan, POOL_LOAN_DISC)?;
+    p.lent = p.lent.checked_add(principal).ok_or(BatsError::MathOverflow)?;
+    p.locked = locked;
+    p.store(pool)?;
+
+    move_lamports(pool, borrower, to_borrower)?;
+    move_lamports(pool, treasury, to_treasury)?;
+    move_lamports(pool, creator, to_creator)
+}
+
+/// 15. [borrower (s,w), borrower_token (w), escrow (w), mint, pool (w), loan (w), token_program, system]
+/// Any time until settled, even after expiry.
+fn pool_repay(accounts: &[AccountInfo]) -> ProgramResult {
+    let [borrower, borrower_token, escrow, mint, pool, loan, token_program, _system, ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(borrower.is_signer(), ProgramError::MissingRequiredSignature);
+    let mut p = Pool::load(pool)?;
+    req!(mint.key() == &p.mint, BatsError::BadAccount);
+    let l = Loan::load_kind(loan, POOL_LOAN_DISC)?;
+    req!(&l.vault == pool.key() && &l.borrower == borrower.key(), BatsError::BadAccount);
+    check_token_account(borrower_token, token_program.key(), mint.key(), borrower.key())?;
+    check_token_account(escrow, token_program.key(), mint.key(), pool.key())?;
+    req!(is_token_program(token_program.key()), BatsError::BadAccount);
+    let (_, decimals) = mint_supply_decimals(mint)?;
+
+    Transfer { from: borrower, to: pool, lamports: l.principal }.invoke()?;
+    let bump_ref = [p.bump];
+    let s = seeds!(b"pool", mint.key(), &bump_ref);
+    token_transfer_checked(token_program, escrow, mint, borrower_token, pool, l.collateral, decimals, &[Signer::from(&s)])?;
+
+    p.lent = p.lent.checked_sub(l.principal).ok_or(BatsError::MathOverflow)?;
+    p.locked = p.locked.checked_sub(l.collateral).ok_or(BatsError::MathOverflow)?;
+    p.store(pool)?;
+    let rent = loan.lamports();
+    move_lamports(loan, borrower, rent)?;
+    loan.close()
+}
+
+/// 16. [caller (s), vault (w), pool (w), loan (w), escrow (w), mint (w), borrower (w), config, treasury (w), token_program]
+/// Anyone may settle an expired pool loan: the collateral is redeemed at the floor for the pool (burned; the vault pays
+/// the pool the redeem payout, BATS the redeem treasury cut, and 1.5% stays in the vault, so the floor rises).
+fn pool_settle(accounts: &[AccountInfo]) -> ProgramResult {
+    let [caller, vault, pool, loan, escrow, mint, borrower, config, treasury, token_program, ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(caller.is_signer(), ProgramError::MissingRequiredSignature);
+    let cfg = Config::load(config)?;
+    req!(treasury.key() == &cfg.treasury, BatsError::BadAccount);
+    let v = Vault::load(vault)?;
+    check_vault_accounts(vault, &v, mint, token_program)?;
+    let mut p = Pool::load(pool)?;
+    req!(p.mint == v.mint, BatsError::BadAccount);
+    let l = Loan::load_kind(loan, POOL_LOAN_DISC)?;
+    req!(&l.vault == pool.key() && &l.borrower == borrower.key(), BatsError::BadAccount);
+    req!(Clock::get()?.unix_timestamp > l.expires_at, BatsError::LoanNotExpired);
+    check_token_account(escrow, token_program.key(), mint.key(), pool.key())?;
+
+    let (supply, decimals) = mint_supply_decimals(mint)?;
+    let (b, liquid) = backing(vault, v.debt)?;
+    let (payout, to_treasury) =
+        math::redeem_quote(l.collateral as u128, b, supply as u128).ok_or(BatsError::MathOverflow)?;
+    let (payout, to_treasury) = (to_u64(payout)?, to_u64(to_treasury)?);
+    req!(payout as u128 + to_treasury as u128 <= liquid as u128, BatsError::InsufficientLiquidity);
+
+    let bump_ref = [p.bump];
+    let s = seeds!(b"pool", mint.key(), &bump_ref);
+    token_burn_checked(token_program, escrow, mint, pool, l.collateral, decimals, &[Signer::from(&s)])?;
+
+    p.lent = p.lent.checked_sub(l.principal).ok_or(BatsError::MathOverflow)?;
+    p.locked = p.locked.checked_sub(l.collateral).ok_or(BatsError::MathOverflow)?;
+    p.store(pool)?;
+    move_lamports(vault, pool, payout)?;
+    move_lamports(vault, treasury, to_treasury)?;
+    let rent = loan.lamports();
+    move_lamports(loan, borrower, rent)?;
+    loan.close()
+}
+
+/// 17. [borrower (s,w), vault, pool (w), loan (w), config, treasury (w), creator (w), system]
+///     data: term_secs i64. Pays the 2% fee again (lenders' share to the pool); only before expiry.
+fn pool_extend(accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
+    let [borrower, vault, pool, loan, config, treasury, creator, _system, ..] = accounts else {
+        return Err(ProgramError::NotEnoughAccountKeys);
+    };
+    req!(borrower.is_signer(), ProgramError::MissingRequiredSignature);
+    let cfg = Config::load(config)?;
+    req!(treasury.key() == &cfg.treasury, BatsError::BadAccount);
+    let v = Vault::load(vault)?;
+    let p = Pool::load(pool)?;
+    req!(p.mint == v.mint, BatsError::BadAccount);
+    let (vpda, _) = find_program_address(&[b"vault", &p.mint], &ID);
+    req!(vault.key() == &vpda, BatsError::BadAccount);
+    if v.has_creator() {
+        req!(creator.key() == &v.creator, BatsError::BadAccount);
+    }
+    let mut l = Loan::load_kind(loan, POOL_LOAN_DISC)?;
+    req!(&l.vault == pool.key() && &l.borrower == borrower.key(), BatsError::BadAccount);
+    let now = Clock::get()?.unix_timestamp;
+    req!(now <= l.expires_at, BatsError::LoanExpired);
+    let term = read_i64(data, 0)?;
+    req!((MIN_TERM..=MAX_TERM).contains(&term), BatsError::BadTerm);
+
+    let pr = l.principal as u128;
+    let fee = to_u64(mul_div(pr, ORIGINATION_BPS, BPS)?)?;
+    let to_treasury = to_u64(mul_div(pr, ORIG_TREASURY_BPS, BPS)?)?;
+    let to_creator = if v.has_creator() { to_u64(mul_div(pr, ORIG_CREATOR_BPS, BPS)?)? } else { 0 };
+    let to_pool = fee - to_treasury - to_creator;
+
+    Transfer { from: borrower, to: pool, lamports: to_pool }.invoke()?;
+    Transfer { from: borrower, to: treasury, lamports: to_treasury }.invoke()?;
+    if to_creator > 0 {
+        Transfer { from: borrower, to: creator, lamports: to_creator }.invoke()?;
+    }
+    l.expires_at = now + term;
+    l.store_kind(loan, POOL_LOAN_DISC)
 }

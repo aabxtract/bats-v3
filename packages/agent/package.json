@@ -1,0 +1,13 @@
+{
+  "name": "@bats/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BATS loans for AI agents: borrow SOL against a token's floor from the agent's own wallet.",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@bats/sdk": "workspace:*",
+    "@heliuslabs/spr": "0.9.0-alpha",
+    "@solana/kit": "^8.6.0"
+  }
+}

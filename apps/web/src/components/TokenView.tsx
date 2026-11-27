@@ -11,6 +11,7 @@ import {
 } from "@/lib/solana";
 import { useSend } from "./useSend";
 import { TradeForm } from "./TradeForm";
+import { LendForm } from "./LendForm";
 import { PrivacyBar, PrivacyProvider, RawSendButton, usePrivacy } from "./Privacy";
 import { IS_DEVNET } from "@/lib/env";
 import { computeUnitLimitIx, quoteSolToUsdc, quoteUsdcForSol, swapInstructions, usdc, type JupQuote } from "@/lib/jupiter";
@@ -18,7 +19,7 @@ import { STOCKS, quoteSolToStock, quoteStockForSol, shares } from "@/lib/stocks"
 import { FloorChart } from "./FloorChart";
 import { Activity, LoanBadge, ShareButton } from "./TokenExtras";
 
-type Tab = "trade" | "back" | "redeem" | "borrow";
+type Tab = "trade" | "borrow" | "lend" | "redeem" | "back";
 
 interface State {
   view: B.VaultView | null;
@@ -139,7 +140,9 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
   const maxLoan = B.maxNewPrincipal(v.floor.backing, v.vault.debt, v.floor.liquid);
   const sp = useSearchParams();
   const want = sp.get("action");
-  const [tab, setTab] = useState<Tab>(want === "redeem" || want === "borrow" || want === "back" ? want : "trade");
+  const [tab, setTab] = useState<Tab>(want === "redeem" || want === "borrow" || want === "back" || want === "lend" ? want : "trade");
+  const [pv, setPv] = useState<B.PoolView | null>(null);
+  useEffect(() => { B.loadPool(fetcher, v).then(setPv).catch(() => setPv(null)); }, [v]);
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px]">
@@ -181,9 +184,9 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
       <MaybePrivacy account={account}>
       <div className="space-y-5 lg:sticky lg:top-24">
         <div className="card space-y-5 p-5 shadow-[0_24px_60px_-30px_rgb(40_35_55/0.35)] md:p-6">
-          <div className="grid grid-cols-4 gap-1 rounded-full bg-frame p-1">
-            {(["trade", "borrow", "redeem", "back"] as Tab[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-[15px] font-medium capitalize transition-colors ${tab === t ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+          <div className="grid grid-cols-5 gap-1 rounded-full bg-frame p-1">
+            {(["trade", "borrow", "lend", "redeem", "back"] as Tab[]).map((t) => (
+              <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2.5 text-sm font-medium capitalize transition-colors ${tab === t ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
                 {t}
               </button>
             ))}
@@ -192,16 +195,19 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
             <p className="py-6 text-center text-sm text-subtle">Connect a wallet to {tab}.</p>
           ) : tab === "trade" ? (
             <TradeForm v={v} account={account} reload={reload} />
+          ) : tab === "lend" ? (
+            <LendForm v={v} pv={pv} account={account} reload={reload} />
           ) : tab === "back" ? (
             <BackForm v={v} account={account} reload={reload} />
           ) : tab === "redeem" ? (
             <RedeemForm v={v} account={account} reload={reload} />
           ) : (
-            <BorrowForm v={v} account={account} reload={reload} maxLoan={maxLoan} />
+            <BorrowForm v={v} pv={pv} account={account} reload={reload} maxLoan={maxLoan} />
           )}
           {account && <PrivacyBar />}
         </div>
-        {account && <LoanPanel v={v} account={account} reload={reload} />}
+        {account && <LoanPanel v={v} account={account} reload={reload} kind="vault" />}
+        {account && <LoanPanel v={v} account={account} reload={reload} kind="pool" />}
       </div>
       </MaybePrivacy>
     </div>
@@ -229,7 +235,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 /** Instructions plus optional lookup tables (needed when a Jupiter swap rides along). */
 interface BuiltTx { ixs: Instruction[]; lookupTables?: Record<Address, Address[]> }
 
-function SendButton({
+export function SendButton({
   account, label, build, onDone, disabled,
 }: { account: UiWalletAccount; label: string; build: () => Promise<Instruction[] | BuiltTx>; onDone: () => Promise<void>; disabled?: boolean }) {
   const send = useSend(account);
@@ -327,15 +333,26 @@ function RedeemForm({ v, account, reload }: { v: B.VaultView; account: UiWalletA
   );
 }
 
-function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: UiWalletAccount; reload: () => Promise<void>; maxLoan: bigint }) {
+type Source = "vault" | "pool";
+
+function BorrowForm({ v, pv, account, reload, maxLoan }: { v: B.VaultView; pv: B.PoolView | null; account: UiWalletAccount; reload: () => Promise<void>; maxLoan: bigint }) {
   const [amt, setAmt] = useState("");
+  const poolMax = pv ? B.poolMaxPrincipal(pv) : 0n;
+  const [sourceRaw, setSource] = useState<Source | null>(null);
   const [days, setDays] = useState(7);
   const [nonce, setNonce] = useState(0);
   const bal = useTokenBalance(v, account.address, nonce);
   const dec = v.mintInfo.decimals;
   const collateral = parseUnits(amt, dec);
   const q = collateral > 0n ? B.borrowQuote(collateral, v.floor.backing, v.floor.supply, v.vault.creator !== null) : null;
-  const overCap = q && q.principal > maxLoan;
+  // Default to the pool when it can fund the loan (lenders earn on it), otherwise the vault.
+  const source: Source = sourceRaw ?? (q && pv?.state && q.principal <= poolMax ? "pool" : "vault");
+  const limit = source === "pool" ? poolMax : maxLoan;
+  const overCap = q && q.principal > limit;
+  const build = (collateral: bigint, termSecs: bigint) =>
+    source === "pool" && pv
+      ? B.poolBorrowIxs(v, pv, { borrower: address(account.address), collateral, termSecs })
+      : B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs });
   const priv = usePrivacy();
   const isPrivate = !!(priv?.on && priv.session);
   const [payoutRaw, setPayout] = useState<Payout>("SOL");
@@ -370,7 +387,27 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
           <div className="flex justify-between text-xs text-subtle"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
         </div>
       )}
-      {overCap && <p className="text-xs text-orange">This vault can lend at most {sol(maxLoan)} SOL right now (debt is capped at 50% of backing).</p>}
+      {pv?.state && (
+        <div className="space-y-1.5">
+          <div className="label">Borrow from</div>
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-frame p-1 text-sm">
+            {(["pool", "vault"] as Source[]).map((x) => (
+              <button key={x} type="button" onClick={() => setSource(x)}
+                className={`rounded-full py-2 font-medium ${source === x ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+                {x === "pool" ? `Lending pool · ${sol(poolMax, 3)}` : `Vault · ${sol(maxLoan, 3)}`}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-subtle">Same terms either way. Pool loans pay part of the fee to the pool&apos;s lenders.</p>
+        </div>
+      )}
+      {overCap && (
+        <p className="text-xs text-orange">
+          {source === "pool"
+            ? `The lending pool can lend at most ${sol(poolMax)} SOL right now.`
+            : `This vault can lend at most ${sol(maxLoan)} SOL right now (debt is capped at 50% of backing).`}
+        </p>
+      )}
       {isPrivate ? (
         <p className="text-xs text-orange">Private: the SOL lands in your private balance in the same transaction. The loan itself (wallet, collateral, amount) stays public.</p>
       ) : (
@@ -387,7 +424,7 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
         <RawSendButton account={account} label="Borrow privately" disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal)}
           onDone={async (sig) => { setNonce((n) => n + 1); await priv!.refreshBalance(sig); await reload(); }}
           build={async () => {
-            const { ixs, quote } = await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) });
+            const { ixs, quote } = await build(collateral, BigInt(days * 86_400));
             // The floor only rises, so the payout is never below the quote: depositing the quote can't overdraw.
             return priv!.session!.borrowTx(ixs, quote.toBorrower);
           }} />
@@ -395,7 +432,7 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
       <SendButton account={account} label={payout === "USDC" ? "Borrow as USDC" : payout === "STOCK" ? `Borrow as ${stock.symbol}` : "Borrow"} disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal) || (payout !== "SOL" && !jq.quote)}
         onDone={async () => { setNonce((n) => n + 1); await reload(); }}
         build={async () => {
-          const { ixs, quote } = await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) });
+          const { ixs, quote } = await build(collateral, BigInt(days * 86_400));
           if (payout === "SOL") return ixs;
           // Fresh quote for exactly what the borrow pays out (the floor only rises, so the payout is never less).
           const fresh = payout === "STOCK" ? await quoteSolToStock(stockMint, quote.toBorrower) : await quoteSolToUsdc(quote.toBorrower);
@@ -407,12 +444,14 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
   );
 }
 
-function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAccount; reload: () => Promise<void> }) {
+function LoanPanel({ v, account, reload, kind }: { v: B.VaultView; account: UiWalletAccount; reload: () => Promise<void>; kind: Source }) {
   const [loan, setLoan] = useState<B.LoanState | null | undefined>();
   const [days, setDays] = useState(7);
+  const me = address(account.address);
   const refresh = useCallback(async () => {
-    setLoan(await B.loadLoan(fetcher, v.mint, address(account.address)));
-  }, [v.mint, account.address]);
+    setLoan(kind === "pool" ? await B.loadPoolLoan(fetcher, v.mint, me) : await B.loadLoan(fetcher, v.mint, me));
+  }, [v.mint, me, kind]);
+  const repay = () => (kind === "pool" ? B.poolRepayIxs(v, { borrower: me }) : B.repayIxs(v, { borrower: me }));
   useEffect(() => { refresh(); }, [refresh, v]);
   if (!loan) return null;
   const now = Date.now() / 1000;
@@ -422,7 +461,7 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
   return (
     <div className="card card-glow space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-medium">Your loan</h3>
+        <h3 className="font-medium">{kind === "pool" ? "Your pool loan" : "Your loan"}</h3>
         <LoanBadge expiresAt={Number(loan.expiresAt)} />
       </div>
       <div className="space-y-1 text-sm">
@@ -431,16 +470,17 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
         <Row k={expired ? "Expired" : "Expires"} v={<span className={expired ? "text-orange" : ""}>{new Date(Number(loan.expiresAt) * 1000).toLocaleString()}</span>} />
       </div>
       {expired && <p className="text-xs text-orange">Expired: you can still repay until a keeper settles it.</p>}
-      <SendButton account={account} label={`Repay ${sol(loan.principal)} SOL`} onDone={done}
-        build={() => B.repayIxs(v, { borrower: address(account.address) })} />
-      {!IS_DEVNET && <RepayWithUsdc v={v} account={account} principal={loan.principal} done={done} />}
-      {!IS_DEVNET && <RepayWithStock v={v} account={account} principal={loan.principal} done={done} />}
+      <SendButton account={account} label={`Repay ${sol(loan.principal)} SOL`} onDone={done} build={repay} />
+      {!IS_DEVNET && <RepayWithUsdc account={account} principal={loan.principal} done={done} repay={repay} />}
+      {!IS_DEVNET && <RepayWithStock account={account} principal={loan.principal} done={done} repay={repay} />}
       {!expired && (
         <div className="space-y-2 border-t border-line pt-4">
           <div className="flex justify-between text-xs text-subtle"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
           <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#1f5bff]" />
           <SendButton account={account} label="Extend" onDone={done}
-            build={() => B.extendIxs(v, { borrower: address(account.address), termSecs: BigInt(days * 86_400) })} />
+            build={() => kind === "pool"
+              ? B.poolExtendIxs(v, { borrower: me, termSecs: BigInt(days * 86_400) })
+              : B.extendIxs(v, { borrower: me, termSecs: BigInt(days * 86_400) })} />
         </div>
       )}
     </div>
@@ -495,7 +535,7 @@ function ReceiveToggle({ payout, setPayout, stockMint, setStockMint }: {
 }
 
 /** Repay from a tokenized stock: sell enough shares (ExactIn, sized so the minimum covers the debt), then repay. Mainnet only. */
-function RepayWithStock({ v, account, principal, done }: { v: B.VaultView; account: UiWalletAccount; principal: bigint; done: () => Promise<void> }) {
+function RepayWithStock({ account, principal, done, repay }: { account: UiWalletAccount; principal: bigint; done: () => Promise<void>; repay: () => Promise<Instruction[]> }) {
   const [mint, setMint] = useState(STOCKS[0].mint);
   const stock = STOCKS.find((x) => x.mint === mint)!;
   const fetchQ = useCallback((a: bigint) => quoteStockForSol(mint, a), [mint]);
@@ -512,8 +552,7 @@ function RepayWithStock({ v, account, principal, done }: { v: B.VaultView; accou
         onDone={done}
         build={async () => {
           const swap = await swapInstructions(await quoteStockForSol(mint, principal), account.address);
-          const repay = await B.repayIxs(v, { borrower: address(account.address) });
-          return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...swap.instructions, ...repay], lookupTables: swap.lookupTables };
+          return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...swap.instructions, ...(await repay())], lookupTables: swap.lookupTables };
         }}
       />
     </div>
@@ -521,7 +560,7 @@ function RepayWithStock({ v, account, principal, done }: { v: B.VaultView; accou
 }
 
 /** Repay from USDC: Jupiter buys exactly the SOL owed (ExactOut), then the BATS repay, in one transaction. Mainnet only. */
-function RepayWithUsdc({ v, account, principal, done }: { v: B.VaultView; account: UiWalletAccount; principal: bigint; done: () => Promise<void> }) {
+function RepayWithUsdc({ account, principal, done, repay }: { account: UiWalletAccount; principal: bigint; done: () => Promise<void>; repay: () => Promise<Instruction[]> }) {
   const jq = useJupQuote(principal, quoteUsdcForSol);
   return (
     <SendButton
@@ -531,8 +570,7 @@ function RepayWithUsdc({ v, account, principal, done }: { v: B.VaultView; accoun
       onDone={done}
       build={async () => {
         const swap = await swapInstructions(await quoteUsdcForSol(principal), account.address);
-        const repay = await B.repayIxs(v, { borrower: address(account.address) });
-        return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...swap.instructions, ...repay], lookupTables: swap.lookupTables };
+        return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...swap.instructions, ...(await repay())], lookupTables: swap.lookupTables };
       }}
     />
   );

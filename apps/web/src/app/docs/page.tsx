@@ -126,25 +126,33 @@ export default function Docs() {
           <li><strong>One open loan per wallet per token.</strong> Total lending per vault is capped at 50% of its backing, so there&apos;s always SOL for redeems.</li>
         </ul>
 
-        <h2 id="lend">Lending pools (being built)</h2>
+        <h2 id="lend">Lending pools</h2>
         <p>
-          Today, loans are funded by the token&apos;s own vault, and backing a floor is a contribution that earns nothing back.
-          Lending pools add a second source of loans, and a way to earn:
+          Every token with a floor can have a lending pool. Lenders put SOL in; borrowers can take their loan from the pool
+          instead of the vault, on exactly the same terms. Backing a floor is still a one-way contribution; lending is not.
         </p>
         <ul>
-          <li><strong>Lenders deposit SOL</strong> into a token&apos;s lending pool and can withdraw whatever isn&apos;t lent out.</li>
-          <li><strong>Borrowers draw from the pool</strong> on the same terms as today: up to 90% of floor value, no interest, no liquidation.</li>
-          <li><strong>Lenders earn a share of each loan&apos;s fee.</strong> The exact split is set before pools launch.</li>
-          <li><strong>Unpaid loans repay the pool.</strong> When a loan expires, its collateral is cashed out at the floor. A loan is at most 90% of that value, so the pool gets back at least what it lent.</li>
+          <li><strong>Deposit SOL, get shares.</strong> Your shares are your slice of everything in the pool: SOL held plus SOL lent out.</li>
+          <li><strong>Earn on every loan.</strong> Of each pool loan&apos;s 2% fee, 1% stays in the pool for lenders (1.5% when the token has no creator), 0.5% goes to the creator and 0.5% to BATS. Extending a loan pays the fee again.</li>
+          <li><strong>Withdraw any time</strong> up to whatever isn&apos;t lent out. Withdrawals work even if the program is paused.</li>
+          <li><strong>Unpaid loans repay the pool.</strong> When a pool loan expires, anyone can settle it: the collateral is cashed out at the floor (98% of its floor value goes to the pool, 0.5% to BATS, 1.5% stays in the vault). A loan is at most 90% of that value, so the pool gets back more than it lent, and the floor rises.</li>
+          <li><strong>Limits.</strong> A pool can hold collateral worth at most 40% of the token&apos;s supply, so the vault can always afford to cash it out. The first deposit into a new pool must be at least 0.01 SOL.</li>
+          <li><strong>Pool loans don&apos;t change the floor.</strong> They&apos;re lent from the pool, not the vault, so the vault&apos;s backing is untouched until a settle raises it.</li>
         </ul>
-        <p>Pools open on devnet first. Until then, nothing in the app takes lending deposits.</p>
+        <p>The risk lenders take: if many holders cash out at once and the vault runs short of free SOL, settling a pool loan waits until loans to the vault are repaid or settled.</p>
 
-        <h2 id="agents">Loans for AI agents (coming)</h2>
+        <h2 id="agents">Loans for AI agents</h2>
         <p>
-          BATS loans need no forms, no price oracle and no liquidation management, which makes them a good fit for software.
-          Agents that hold tokens will be able to borrow against them directly, with the same terms as people, through a small
-          SDK and API.
+          BATS loans need no forms, no price oracle and no liquidation management, which makes them a natural fit for software.
+          An agent with its own wallet can borrow against tokens it holds, on exactly the same terms as people.
         </p>
+        <ul>
+          <li><strong>MCP server.</strong> Tools for Claude, Cursor and other MCP clients: quote, borrow, repay, extend, list loans, and lend into pools.</li>
+          <li><strong>A spending ceiling.</strong> Whoever runs the agent sets the most it may borrow or deposit in one go; anything above is refused before it&apos;s signed.</li>
+          <li><strong>Vault or pool, chosen for it.</strong> The agent borrows from the token&apos;s lending pool when it can fund the loan, otherwise from the vault.</li>
+          <li><strong>Private loans.</strong> With a Helius key, the agent can take its loan straight into a private balance.</li>
+        </ul>
+        <p>The agent tools are in early access while the packages are prepared for public install.</p>
 
         <h2 id="attach">Attach a floor to any token</h2>
         <p>

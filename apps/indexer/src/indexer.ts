@@ -82,6 +82,13 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
   const touched = new Map<string, { slot: number; blockTime: number | null }>();
   const loansTouched = new Set<string>();
 
+  const poolsTouched = new Map<string, number>();
+  const mintOfPool = async (pool: string): Promise<string | null> => {
+    const known = await D.poolMintByAddress(db, pool);
+    if (known) return known;
+    const [acc] = await fetcher([address(pool)]);
+    return acc && acc.owner === B.FLOOR_PROGRAM && acc.data.length === B.POOL_LEN ? B.decodePool(acc.data).mint : null;
+  };
   const mintOfVault = async (vault: string): Promise<string | null> => {
     const known = await D.vaultMintByAddress(db, vault);
     if (known) return known;
@@ -100,7 +107,7 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
     for (const raw of floorInstructions(tx)) {
       const e = parseFloorIx(raw);
       if (!e) continue;
-      const mint = e.mint ?? (e.vault ? await mintOfVault(e.vault) : null);
+      const mint = e.mint ?? (e.vault ? await mintOfVault(e.vault) : e.pool ? await mintOfPool(e.pool) : null);
       await D.insertEvent(db, {
         sig: s.signature, ix: ixIndex++, slot, blockTime, kind: e.kind, mint,
         wallet: e.wallet, amount: e.amount?.toString() ?? null, termSecs: e.termSecs, ok,
@@ -109,6 +116,8 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
       if (ok && mint) {
         touched.set(mint, { slot, blockTime });
         if (["borrow", "repay", "extend", "settle"].includes(e.kind) && e.wallet) loansTouched.add(`${mint} ${e.wallet}`);
+        if (e.kind.startsWith("pool_") || e.kind === "lend" || e.kind === "unlend") poolsTouched.set(mint, slot);
+        if (["pool_borrow", "pool_repay", "pool_extend", "pool_settle"].includes(e.kind) && e.wallet) loansTouched.add(`${mint} ${e.wallet} pool`);
       }
     }
     await D.setCursor(db, s.signature, slot);
@@ -132,11 +141,22 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
     await D.addFloorSnapshot(db, { mint, slot: at.slot, blockTime: at.blockTime, backing: v.floor.backing.toString(), supply: v.floor.supply.toString(), floorPerToken: fpt });
   }
   for (const key of loansTouched) {
-    const [mint, borrower] = key.split(" ");
-    const vault = await B.vaultPda(mint as Address);
-    const loan = await B.loadLoan(fetcher, mint as Address, borrower as Address);
-    if (loan) await D.upsertLoan(db, { vault, borrower, mint, collateral: loan.collateral.toString(), principal: loan.principal.toString(), expiresAt: Number(loan.expiresAt) });
-    else await D.deleteLoan(db, vault, borrower);
+    const [mint, borrower, kind] = key.split(" ");
+    const isPool = kind === "pool";
+    const lender = isPool ? await B.poolPda(mint as Address) : await B.vaultPda(mint as Address);
+    const loan = isPool ? await B.loadPoolLoan(fetcher, mint as Address, borrower as Address) : await B.loadLoan(fetcher, mint as Address, borrower as Address);
+    if (loan) await D.upsertLoan(db, { vault: lender, borrower, mint, collateral: loan.collateral.toString(), principal: loan.principal.toString(), expiresAt: Number(loan.expiresAt), kind: isPool ? "pool" : "vault" });
+    else await D.deleteLoan(db, lender, borrower);
+  }
+  for (const [mint, slot] of poolsTouched) {
+    const v = await B.loadVault(fetcher, mint as Address);
+    if (!v) continue;
+    const pv = await B.loadPool(fetcher, v);
+    if (!pv.state) continue;
+    await D.upsertPool(db, {
+      mint, pool: pv.pool, totalShares: pv.state.totalShares.toString(), lent: pv.state.lent.toString(), locked: pv.state.locked.toString(),
+      available: pv.available.toString(), value: pv.value.toString(), updatedSlot: slot,
+    });
   }
   // Backfill names/symbols for a few older vaults per pass (bots resolve tickers with these).
   for (const { mint } of await D.vaultsMissingMeta(db)) {
