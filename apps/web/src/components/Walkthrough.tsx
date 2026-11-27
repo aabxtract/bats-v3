@@ -32,7 +32,7 @@ export function Walkthrough() {
         <div className="frame-inner">
           <header className="flex h-14 items-center justify-between gap-4 border-b border-line-2 px-5 md:h-16 md:px-6">
             <span className="flex items-center gap-2 text-[15px] font-semibold">
-              <span className="grid h-6 w-6 place-items-center rounded-md bg-fg text-white"><BatMark className="h-4 w-4" /></span> BATS
+              <span className="grid h-6 w-6 place-items-center rounded-md bg-fg text-white"><BatMark className="h-3 w-3" /></span> BATS
             </span>
             <div className="hidden gap-7 text-xs text-subtle sm:flex">
               <span className="text-fg">Borrow</span><span>Lend</span><span>Launch</span>

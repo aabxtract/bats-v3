@@ -11,10 +11,10 @@ const LINKS = [
 ];
 const MARKETING = ["/", "/docs"];
 
-export function BatMark({ className = "h-5 w-5" }: { className?: string }) {
+export function BatMark({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <path d="M8 26c6 0 9 3 10 7 2-4 5-6 9-6l5-7 5 7c4 0 7 2 9 6 1-4 4-7 10-7-3 6-3 13 0 19-6 0-10-2-12-6-2 3-5 5-12 5s-10-2-12-5c-2 4-6 6-12 6 3-6 3-13 0-19z" fill="currentColor" />
+    <svg viewBox="-9.5 0 545 545" className={className} aria-hidden>
+      <path d="M0 0H392.5A133.5 133.5 0 0 1 526 133.5A133.5 133.5 0 0 1 392.5 267A133.5 133.5 0 0 1 259 133.5H248A133.5 133.5 0 0 1 115 267V278A133.5 133.5 0 0 1 248 411.5H259A133.5 133.5 0 0 1 392.5 278A133.5 133.5 0 0 1 526 411.5A133.5 133.5 0 0 1 392.5 545H0Z" fill="currentColor" />
     </svg>
   );
 }
