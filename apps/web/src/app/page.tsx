@@ -122,7 +122,7 @@ export default function Landing() {
           </div>
           <div className="relative">
             <img src="/brands/helius.svg" alt="" aria-hidden
-              className="pointer-events-none absolute left-1/2 top-1/2 w-[115%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-[0.09] mix-blend-screen blur-[1px]" />
+              className="pointer-events-none absolute left-[62%] top-1/2 w-[95%] max-w-none -translate-y-1/2 opacity-[0.2] mix-blend-screen" />
             <div className="relative"><PrivateCard /></div>
           </div>
         </div>

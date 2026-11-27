@@ -22,7 +22,7 @@ export function CoinCloud() {
       {HERO.map((c, i) => (
         <div key={i} className="absolute" style={{ top: c.top, left: c.left, width: `${(c.size / 520) * 100}%` }}>
           <div className="floaty" style={{ animationDuration: `${6 + (i % 4)}s`, animationDelay: `${-i * 0.8}s` }}>
-            <FlipCoin cycle={c.cycle} offset={i * 550} className="w-full transition-transform duration-300 hover:scale-110" />
+            <FlipCoin cycle={c.cycle} every={7500} offset={i * 900} className="w-full transition-transform duration-300 hover:scale-110" />
           </div>
         </div>
       ))}

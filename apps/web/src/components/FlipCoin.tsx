@@ -26,7 +26,7 @@ export function FlipCoin({ cycle, every = 4500, offset = 0, className = "" }: { 
 
   return (
     <div className={`aspect-square [perspective:900px] ${className}`}>
-      <div className="relative h-full w-full transition-transform duration-[1100ms] ease-[cubic-bezier(0.45,0,0.2,1)] [transform-style:preserve-3d]"
+      <div className="relative h-full w-full transition-transform duration-[1600ms] ease-[cubic-bezier(0.45,0,0.2,1)] [transform-style:preserve-3d]"
         style={{ transform: `rotateY(${k * 180}deg)` }}>
         <img src={front} alt="" className={`${face} object-cover`} />
         <img src={back} alt="" className={`${face} object-cover [transform:rotateY(180deg)]`} />
