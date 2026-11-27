@@ -117,6 +117,7 @@ export default function Docs() {
           <li><strong>Term: 1 to 30 days.</strong> Extend before it ends by paying the 2% fee again; the new term starts from now.</li>
           <li><strong>Repay any time</strong>, even after expiry, until someone settles the loan. Repaying the full amount returns all your tokens.</li>
           <li><strong>If you don&apos;t repay,</strong> anyone can settle the loan after expiry. Your locked tokens are burned and you keep the SOL. That burn raises the floor.</li>
+          <li><strong>Receive it as SOL, USDC or stocks</strong> (mainnet). For USDC or a tokenized stock (xStocks such as NVDAx, SPYx or TSLAx), Jupiter swaps the loan in the same transaction. The loan is still owed in SOL; you can repay from SOL, USDC or the stock. xStocks are issued by Backed and aren&apos;t available to US persons or in some countries.</li>
           <li><strong>One open loan per wallet per token.</strong> Total lending per vault is capped at 50% of its backing, so there&apos;s always SOL for redeems.</li>
         </ul>
 
@@ -174,6 +175,7 @@ export default function Docs() {
         </p>
         <ul>
           <li><strong>Private loans</strong> work on devnet: the borrow and a deposit of the loan into your private ring balance happen in one transaction. What you do with that SOL afterwards is private.</li>
+          <li><strong>Stocks can&apos;t be private.</strong> xStocks use Token-2022 features (an issuer delegate, pausing, a transfer hook) that Privacy Rings doesn&apos;t accept, so a loan paid out in stocks is always public. SOL loans can go private.</li>
           <li><strong>Private backing</strong> (sending SOL to a floor straight from a private balance) is tested on devnet and coming to the app. <strong>Private creator payouts</strong> follow.</li>
         </ul>
         <p>

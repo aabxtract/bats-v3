@@ -14,6 +14,7 @@ import { TradeForm } from "./TradeForm";
 import { PrivacyBar, PrivacyProvider, RawSendButton, usePrivacy } from "./Privacy";
 import { IS_DEVNET } from "@/lib/env";
 import { computeUnitLimitIx, quoteSolToUsdc, quoteUsdcForSol, swapInstructions, usdc, type JupQuote } from "@/lib/jupiter";
+import { STOCKS, quoteSolToStock, quoteStockForSol, shares } from "@/lib/stocks";
 import { FloorChart } from "./FloorChart";
 import { Activity, LoanBadge, ShareButton } from "./TokenExtras";
 
@@ -331,9 +332,15 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
   const overCap = q && q.principal > maxLoan;
   const priv = usePrivacy();
   const isPrivate = !!(priv?.on && priv.session);
-  const [asUsdcRaw, setAsUsdc] = useState(false);
-  const asUsdc = asUsdcRaw && !isPrivate;
-  const jq = useJupQuote(asUsdc && q && q.toBorrower > 0n ? q.toBorrower : null, quoteSolToUsdc);
+  const [payoutRaw, setPayout] = useState<Payout>("SOL");
+  const payout: Payout = isPrivate ? "SOL" : payoutRaw;
+  const asUsdc = payout === "USDC";
+  const [stockMint, setStockMint] = useState(STOCKS[0].mint);
+  const stock = STOCKS.find((x) => x.mint === stockMint)!;
+  const toStock = useCallback((a: bigint) => quoteSolToStock(stockMint, a), [stockMint]);
+  const wantSwap = payout !== "SOL" && q && q.toBorrower > 0n ? q.toBorrower : null;
+  const jq = useJupQuote(wantSwap, payout === "STOCK" ? toStock : quoteSolToUsdc);
+  const out = (raw: string) => (payout === "STOCK" ? `${shares(raw)} ${stock.symbol}` : `${usdc(raw)} USDC`);
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">Lock tokens, get up to 90% of their floor value. No interest, no liquidation. Repay any time to unlock.</p>
@@ -351,9 +358,9 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
           <div className="flex justify-between"><span className="text-subtle">Loan</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
           <div className="flex justify-between"><span className="text-subtle">Fee (2%)</span><span className="font-mono">−{sol(q.principal - q.toBorrower, 9)}</span></div>
           <div className="flex justify-between"><span>You receive</span><span className="font-mono text-blue">
-            {asUsdc ? (jq.quote ? `≈ ${usdc(jq.quote.outAmount)} USDC` : jq.error ? "no route" : "quoting…") : `${sol(q.toBorrower, 9)} SOL`}
+            {payout !== "SOL" ? (jq.quote ? `≈ ${out(jq.quote.outAmount)}` : jq.error ? "no route" : "quoting…") : `${sol(q.toBorrower, 9)} SOL`}
           </span></div>
-          {asUsdc && jq.quote && <div className="flex justify-between text-xs text-subtle"><span>At least (0.5% slippage)</span><span className="font-mono">{usdc(jq.quote.otherAmountThreshold)} USDC</span></div>}
+          {payout !== "SOL" && jq.quote && <div className="flex justify-between text-xs text-subtle"><span>At least ({asUsdc ? "0.5" : "1"}% slippage)</span><span className="font-mono">{out(jq.quote.otherAmountThreshold)}</span></div>}
           <div className="flex justify-between text-xs text-subtle"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
         </div>
       )}
@@ -361,12 +368,14 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
       {isPrivate ? (
         <p className="text-xs text-orange">Private: the SOL lands in your private balance in the same transaction. The loan itself (wallet, collateral, amount) stays public.</p>
       ) : (
-        <ReceiveToggle asUsdc={asUsdc} setAsUsdc={setAsUsdc} />
+        <ReceiveToggle payout={payout} setPayout={setPayout} stockMint={stockMint} setStockMint={setStockMint} />
       )}
       <p className="text-xs text-subtle">
-        {asUsdc
+        {payout === "USDC"
           ? "The loan is still owed in SOL. If SOL rises before you repay, repaying costs more USDC."
-          : "If the loan expires unpaid, the collateral is burned and you keep the SOL."}
+          : payout === "STOCK"
+            ? `The loan is still owed in SOL: if ${stock.name} falls against SOL, repaying from it costs more shares. xStocks are issued by Backed, aren't available to US persons or in some countries, and can't go to a private balance.`
+            : "If the loan expires unpaid, the collateral is burned and you keep the SOL."}
       </p>
       {isPrivate ? (
         <RawSendButton account={account} label="Borrow privately" disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal)}
@@ -377,13 +386,14 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
             return priv!.session!.borrowTx(ixs, quote.toBorrower);
           }} />
       ) : (
-      <SendButton account={account} label={asUsdc ? "Borrow as USDC" : "Borrow"} disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal) || (asUsdc && !jq.quote)}
+      <SendButton account={account} label={payout === "USDC" ? "Borrow as USDC" : payout === "STOCK" ? `Borrow as ${stock.symbol}` : "Borrow"} disabled={!q || q.principal === 0n || !!overCap || (bal !== undefined && collateral > bal) || (payout !== "SOL" && !jq.quote)}
         onDone={async () => { setNonce((n) => n + 1); await reload(); }}
         build={async () => {
           const { ixs, quote } = await B.borrowIxs(v, { borrower: address(account.address), collateral, termSecs: BigInt(days * 86_400) });
-          if (!asUsdc) return ixs;
+          if (payout === "SOL") return ixs;
           // Fresh quote for exactly what the borrow pays out (the floor only rises, so the payout is never less).
-          const swap = await swapInstructions(await quoteSolToUsdc(quote.toBorrower), account.address);
+          const fresh = payout === "STOCK" ? await quoteSolToStock(stockMint, quote.toBorrower) : await quoteSolToUsdc(quote.toBorrower);
+          const swap = await swapInstructions(fresh, account.address);
           return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...ixs, ...swap.instructions], lookupTables: swap.lookupTables };
         }} />
       )}
@@ -418,6 +428,7 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
       <SendButton account={account} label={`Repay ${sol(loan.principal)} SOL`} onDone={done}
         build={() => B.repayIxs(v, { borrower: address(account.address) })} />
       {!IS_DEVNET && <RepayWithUsdc v={v} account={account} principal={loan.principal} done={done} />}
+      {!IS_DEVNET && <RepayWithStock v={v} account={account} principal={loan.principal} done={done} />}
       {!expired && (
         <div className="space-y-2 border-t border-line pt-4">
           <div className="flex justify-between text-xs text-subtle"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
@@ -445,18 +456,60 @@ function useJupQuote(amount: bigint | null, fetchQuote: (a: bigint) => Promise<J
   return state;
 }
 
-function ReceiveToggle({ asUsdc, setAsUsdc }: { asUsdc: boolean; setAsUsdc: (b: boolean) => void }) {
+type Payout = "SOL" | "USDC" | "STOCK";
+
+function ReceiveToggle({ payout, setPayout, stockMint, setStockMint }: {
+  payout: Payout; setPayout: (p: Payout) => void; stockMint: string; setStockMint: (m: string) => void;
+}) {
+  const opt = (p: Payout, label: string) => (
+    <button type="button" disabled={IS_DEVNET && p !== "SOL"} onClick={() => setPayout(p)}
+      className={`rounded-full py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${payout === p ? "bg-white text-fg shadow-sm" : "text-muted hover:text-fg"}`}>
+      {label}
+    </button>
+  );
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <div className="label">Receive as</div>
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-frame p-1 text-sm">
-        <button type="button" onClick={() => setAsUsdc(false)} className={`rounded-full py-2 text-sm font-semibold ${!asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>SOL</button>
-        <button type="button" disabled={IS_DEVNET} onClick={() => setAsUsdc(true)}
-          className={`rounded-full py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>
-          USDC{IS_DEVNET ? " · mainnet" : ""}
-        </button>
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-frame p-1 text-sm">
+        {opt("SOL", "SOL")}{opt("USDC", "USDC")}{opt("STOCK", "Stocks")}
       </div>
-      {IS_DEVNET && <p className="text-xs text-subtle">USDC loans swap through Jupiter, which only runs on mainnet.</p>}
+      {payout === "STOCK" && (
+        <div className="flex flex-wrap gap-1.5">
+          {STOCKS.map((x) => (
+            <button key={x.mint} type="button" onClick={() => setStockMint(x.mint)} title={x.name}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${stockMint === x.mint ? "border-fg bg-fg text-white" : "border-line bg-white text-muted hover:text-fg"}`}>
+              {x.symbol}
+            </button>
+          ))}
+        </div>
+      )}
+      {IS_DEVNET && <p className="text-xs text-subtle">USDC and stock payouts swap through Jupiter, which only runs on mainnet.</p>}
+    </div>
+  );
+}
+
+/** Repay from a tokenized stock: sell enough shares (ExactIn, sized so the minimum covers the debt), then repay. Mainnet only. */
+function RepayWithStock({ v, account, principal, done }: { v: B.VaultView; account: UiWalletAccount; principal: bigint; done: () => Promise<void> }) {
+  const [mint, setMint] = useState(STOCKS[0].mint);
+  const stock = STOCKS.find((x) => x.mint === mint)!;
+  const fetchQ = useCallback((a: bigint) => quoteStockForSol(mint, a), [mint]);
+  const jq = useJupQuote(principal, fetchQ);
+  return (
+    <div className="space-y-2">
+      <select className="input py-2 font-sans text-sm" value={mint} onChange={(e) => setMint(e.target.value)} aria-label="Stock to repay with">
+        {STOCKS.map((x) => <option key={x.mint} value={x.mint}>{x.symbol} · {x.name}</option>)}
+      </select>
+      <SendButton
+        account={account}
+        label={jq.quote ? `Repay with ≈ ${shares(jq.quote.inAmount)} ${stock.symbol}` : jq.error ? `No ${stock.symbol} route` : `Quoting ${stock.symbol}…`}
+        disabled={!jq.quote}
+        onDone={done}
+        build={async () => {
+          const swap = await swapInstructions(await quoteStockForSol(mint, principal), account.address);
+          const repay = await B.repayIxs(v, { borrower: address(account.address) });
+          return { ixs: [computeUnitLimitIx(swap.computeUnits + 150_000), ...swap.instructions, ...repay], lookupTables: swap.lookupTables };
+        }}
+      />
     </div>
   );
 }

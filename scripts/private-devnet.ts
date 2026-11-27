@@ -4,6 +4,7 @@
 //   balance          sync and print the private SOL balance
 //   back <mint>      private backing: withdraw 0.01 SOL from the ring straight to the vault PDA
 //   borrow <mint>    private loan: BATS borrow + ring deposit of the proceeds, in ONE transaction
+//   spl <mint>       Token-2022 support: deposit SPL_AMOUNT (default 1,000,000 base units) privately, read it back, withdraw it
 // Env: SOLANA_KEYPAIR (wallet file), HELIUS_API_KEY.
 import { readFileSync } from "node:fs";
 import {
@@ -12,7 +13,7 @@ import {
 } from "@solana/kit";
 import {
   LocalKeys, ShieldedKeypair, SigningKey, SOL_MINT, Wallet, buildDepositTransaction, buildRegistrationTransaction,
-  buildWithdrawalTransaction, createSprClient, syncWallet, type Bytes32,
+  buildWithdrawalTransaction, createSprClient, syncWallet, SPL_TOKEN_2022_PROGRAM_ID, type Bytes32,
 } from "@heliuslabs/spr";
 import { SignedTeePolicy } from "@heliuslabs/spr/client";
 import * as B from "@bats/sdk";
@@ -119,6 +120,25 @@ if (step === "setup") {
   console.log("private balance after", sol(await sync(slot)));
   const loan = await B.loadLoan(fetcher, mint, me.address);
   console.log(loan ? `loan open: principal ${sol(loan.principal)}, collateral ${loan.collateral}` : "NO LOAN FOUND");
+} else if (step === "spl") {
+  const mint = address(arg);
+  const prog = SPL_TOKEN_2022_PROGRAM_ID;
+  const src = await B.ata(me.address, mint, prog);
+  const amount = BigInt(process.env.SPL_AMOUNT ?? "1000000");
+  const reg = await buildRegistrationTransaction({ client, owner: me.address, address: keypair.shieldedAddress() });
+  if (reg) await submit(reg, "register");
+  const dep = await buildDepositTransaction({
+    client, feePayer: me.address, recipient: keypair.shieldedAddress(), asset: mint, splTokenAccount: src, splTokenProgram: prog, amount,
+  } as never);
+  const slot = await submit(dep, `private deposit of ${amount} (Token-2022 ${mint})`);
+  await sync(slot);
+  console.log("private token balance", String(wallet.balance(mint).amount));
+  const wd = await buildWithdrawalTransaction({
+    client, wallet, keys, feePayer: me.address, recipient: me.address, amount, asset: mint, splTokenProgram: prog,
+  } as never);
+  const slot2 = await submit(wd, "private withdrawal back to the wallet");
+  await sync(slot2);
+  console.log("private token balance after withdrawal", String(wallet.balance(mint).amount));
 } else {
   console.log(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(0, 8).join("\n"));
 }
