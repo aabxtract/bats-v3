@@ -69,7 +69,7 @@ export function PointsView() {
             <li>Each action counts up to {DAILY_CAP} times per day, so come back over several days rather than repeating one thing.</li>
             <li>+{ACTIVE_DAY_POINTS} for every day you&apos;re active, plus one-time quest bonuses.</li>
             <li>Invite friends: you earn {REFERRAL_PCT}% of the points they earn.</li>
-            <li>Only actions from wallets that joined and linked Telegram count. Private actions can&apos;t be seen, so they don&apos;t earn.</li>
+            <li>Only actions from wallets that joined and linked Telegram count. Actions sent from a private balance aren&apos;t tied to your wallet, so they don&apos;t earn.</li>
           </ul>
         </div>
         <Leaderboard board={board} mine={account?.address} />
