@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { getBase58Decoder } from "@solana/kit";
 import { useSelectedWalletAccount, useSignMessage } from "@solana/react";
 import type { UiWalletAccount } from "@wallet-standard/react";
@@ -14,16 +13,15 @@ import {
 import { WalletButton } from "./WalletButton";
 
 const fmt = (n: number | undefined) => (n ?? 0).toLocaleString("en-US");
-const SITE = typeof window === "undefined" ? "" : window.location.origin;
+const SITE = "https://devnet.usebats.xyz";
 
 export function PointsView() {
-  const params = useSearchParams();
   const [account] = useSelectedWalletAccount();
   const [me, setMe] = useState<PointsMe | null>(null);
   const [board, setBoard] = useState<{ participants: number; rows: BoardRow[] } | null>(null);
   const [nonce, setNonce] = useState(0);
 
-  useEffect(() => rememberRef(params.get("ref")), [params]);
+  useEffect(() => rememberRef(new URLSearchParams(window.location.search).get("ref")), []);
   useEffect(() => {
     if (!INDEXER_URL || !IS_DEVNET) return;
     fetch(`${INDEXER_URL}/points/leaderboard?limit=50`).then((r) => (r.ok ? r.json() : null)).then(setBoard).catch(() => setBoard(null));

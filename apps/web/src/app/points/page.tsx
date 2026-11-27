@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { PointsView } from "@/components/PointsView";
 
 export const metadata: Metadata = {
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function PointsPage() {
-  return (
-    <Suspense>
-      <PointsView />
-    </Suspense>
-  );
+  return <PointsView />;
 }
