@@ -20,7 +20,6 @@ const FAQ = [
   ["What happens if I don't repay a loan?", "You keep what you borrowed. After the loan expires, its locked tokens are burned, which raises the floor for everyone else."],
   ["How do lenders earn?", "Lending pools are being built. Lenders will deposit SOL into a token's pool and earn a share of the fee on every loan it funds. Unpaid loans are covered by cashing the collateral out at the floor."],
   ["What does “private” mean here?", "Privacy runs on Helius Privacy Rings. Loans can pay out into a private balance, and you can back floors from one. The loan itself and trades stay public; what you do with the SOL afterwards doesn't."],
-  ["Is it audited?", "Not yet. Each vault has a backing cap at launch, raised in steps. Read the risks in the docs first."],
 ];
 
 function Section({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {

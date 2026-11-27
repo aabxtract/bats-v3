@@ -32,7 +32,7 @@ export function Footer() {
       </div>
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 border-t border-line-2 px-5 py-6 text-xs md:px-8 lg:px-12">
         <span>© 2026 BATS · Built on Solana</span>
-        <span className="max-w-xl">Unaudited. Backing is capped per vault while the program proves itself. Nothing here is financial advice.</span>
+        <span className="max-w-xl">Backing is capped per vault while the program proves itself. Nothing here is financial advice.</span>
       </div>
     </footer>
   );
