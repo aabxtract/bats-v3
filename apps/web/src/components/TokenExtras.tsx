@@ -7,9 +7,9 @@ import { short, sol, txUrl } from "@/lib/solana";
 export function LoanBadge({ expiresAt }: { expiresAt: number }) {
   const left = expiresAt - Date.now() / 1000;
   const [cls, text] =
-    left < 0 ? ["bg-blood/15 text-blood", "Expired"]
-    : left < 86_400 ? ["bg-sun/15 text-sun", `Expires in ${Math.max(1, Math.round(left / 3600))}h`]
-    : ["bg-acid/15 text-acid", `${Math.round(left / 86_400)}d left`];
+    left < 0 ? ["bg-danger/10 text-danger", "Expired"]
+    : left < 86_400 ? ["bg-orange/10 text-orange", `Expires in ${Math.max(1, Math.round(left / 3600))}h`]
+    : ["bg-blue/10 text-blue", `${Math.round(left / 86_400)}d left`];
   return <span className={` px-2.5 py-1 text-xs font-semibold ${cls}`}>{text}</span>;
 }
 
@@ -18,7 +18,7 @@ export function ShareButton({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
-      className="ml-auto border border-paper px-4 py-2 text-sm text-paper hover:text-acid"
+      className="ml-auto border border-line px-4 py-2 text-sm text-fg hover:text-blue"
       onClick={async () => {
         const url = window.location.href.split("?")[0];
         if (navigator.share) {
@@ -50,15 +50,15 @@ export function Activity({ mint }: { mint: string }) {
   return (
     <div className="card p-0">
       <div className="label px-5 pt-4">Recent activity</div>
-      <div className="mt-2 divide-y divide-slab-2">
+      <div className="mt-2 divide-y divide-line">
         {rows.slice(0, 8).map((e) => (
-          <a key={`${e.sig}-${e.kind}`} href={txUrl(e.sig)} target="_blank" className="flex justify-between gap-3 px-5 py-2.5 text-sm hover:bg-slab-2">
-            <span className={e.ok ? "" : "text-blood"}>
+          <a key={`${e.sig}-${e.kind}`} href={txUrl(e.sig)} target="_blank" className="flex justify-between gap-3 px-5 py-2.5 text-sm hover:bg-soft">
+            <span className={e.ok ? "" : "text-danger"}>
               {LABEL[e.kind] ?? e.kind}
-              {e.kind === "back" && e.amount && <span className="ml-2 text-acid">+{sol(BigInt(e.amount), 4)} SOL</span>}
-              {e.wallet && <span className="ml-2 font-mono text-xs text-faint">{short(e.wallet)}</span>}
+              {e.kind === "back" && e.amount && <span className="ml-2 text-blue">+{sol(BigInt(e.amount), 4)} SOL</span>}
+              {e.wallet && <span className="ml-2 font-mono text-xs text-subtle">{short(e.wallet)}</span>}
             </span>
-            <span className="shrink-0 text-faint">{e.block_time ? timeAgo(e.block_time) : "—"}</span>
+            <span className="shrink-0 text-subtle">{e.block_time ? timeAgo(e.block_time) : "—"}</span>
           </a>
         ))}
       </div>

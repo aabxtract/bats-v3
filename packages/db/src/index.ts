@@ -19,7 +19,7 @@ CREATE INDEX IF NOT EXISTS events_mint ON events (mint, slot);
 CREATE TABLE IF NOT EXISTS vaults (
   mint TEXT PRIMARY KEY, vault TEXT NOT NULL, token_program TEXT NOT NULL, creator TEXT, floor_bps INTEGER NOT NULL,
   backing TEXT NOT NULL, liquid TEXT NOT NULL, debt TEXT NOT NULL, supply TEXT NOT NULL, decimals INTEGER NOT NULL,
-  floor_per_token REAL NOT NULL, created_at INTEGER, updated_slot INTEGER NOT NULL, symbol TEXT, name TEXT
+  floor_per_token REAL NOT NULL, created_at INTEGER, updated_slot INTEGER NOT NULL, symbol TEXT, name TEXT, image TEXT
 );
 CREATE TABLE IF NOT EXISTS loans (
   vault TEXT NOT NULL, borrower TEXT NOT NULL, mint TEXT NOT NULL, collateral TEXT NOT NULL, principal TEXT NOT NULL,
@@ -119,11 +119,11 @@ export const upsertVault = (db: Db, v: VaultRow) =>
     v.mint, v.vault, v.tokenProgram, v.creator, v.floorBps, v.backing, v.liquid, v.debt, v.supply, v.decimals, v.floorPerToken, v.createdAt, v.updatedSlot,
   );
 /** Token name/symbol (from on-chain metadata), used by the bots to resolve tickers. */
-export const setVaultMeta = (db: Db, mint: string, name: string | null, symbol: string | null) =>
-  db.run("UPDATE vaults SET name = ?, symbol = ? WHERE mint = ?", name, symbol, mint);
+export const setVaultMeta = (db: Db, mint: string, name: string | null, symbol: string | null, image: string | null = null) =>
+  db.run("UPDATE vaults SET name = ?, symbol = ?, image = ? WHERE mint = ?", name, symbol, image, mint);
 export const vaultMeta = (db: Db, mint: string) => db.first<{ name: string | null; symbol: string | null }>("SELECT name, symbol FROM vaults WHERE mint = ?", mint);
 export const vaultsMissingMeta = (db: Db, limit = 3) =>
-  db.all<{ mint: string }>("SELECT mint FROM vaults WHERE symbol IS NULL AND name IS NULL ORDER BY updated_slot DESC LIMIT ?", limit);
+  db.all<{ mint: string }>("SELECT mint FROM vaults WHERE image IS NULL ORDER BY updated_slot DESC LIMIT ?", limit);
 export const vaultMintByAddress = async (db: Db, vault: string) =>
   (await db.first<{ mint: string }>("SELECT mint FROM vaults WHERE vault = ?", vault))?.mint ?? null;
 export const listVaults = (db: Db) => db.all("SELECT * FROM vaults ORDER BY CAST(backing AS INTEGER) DESC");

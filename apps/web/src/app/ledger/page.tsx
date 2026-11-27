@@ -28,9 +28,10 @@ export default function LedgerPage() {
   return (
     <div className="max-w-4xl space-y-8 pt-10">
       <div className="space-y-3">
-        <span className="tag text-acid">Ledger</span>
+        <span className="tag text-blue">Ledger</span>
+        <span className="tag tag-dark">Ledger</span>
         <h1 className="display text-5xl md:text-6xl">Public ledger</h1>
-        <p className="text-dim">
+        <p className="text-muted">
           Every keeper action — fees routed into floors, creator payouts, expired loans settled — with its transaction. Program:{" "}
           <a className="font-mono underline" href={accountUrl(FLOOR_PROGRAM)} target="_blank">{short(FLOOR_PROGRAM)}</a>
         </p>
@@ -40,21 +41,21 @@ export default function LedgerPage() {
         <>
           <section className="space-y-2">
             <h2 className="display text-2xl">Keeper actions</h2>
-            {!rows ? <p className="text-faint">Loading…</p> : rows.length === 0 ? <p className="text-faint">No keeper actions yet.</p> : (
-              <div className="card divide-y divide-slab-2 p-0">
+            {!rows ? <p className="text-subtle">Loading…</p> : rows.length === 0 ? <p className="text-subtle">No keeper actions yet.</p> : (
+              <div className="card divide-y divide-line p-0">
                 {rows.map((r) => (
-                  <a key={r.id} href={txUrl(r.sig)} target="_blank" className="grid grid-cols-[1fr_auto] gap-2 px-5 py-3 text-sm hover:bg-slab-2">
+                  <a key={r.id} href={txUrl(r.sig)} target="_blank" className="grid grid-cols-[1fr_auto] gap-2 px-5 py-3 text-sm hover:bg-soft">
                     <span>
                       <b>{JOB_LABEL[r.job] ?? r.job}</b>
-                      {r.mint && <span className="ml-2 font-mono text-faint">{short(r.mint)}</span>}
-                      <span className="ml-2 text-dim">
+                      {r.mint && <span className="ml-2 font-mono text-subtle">{short(r.mint)}</span>}
+                      <span className="ml-2 text-muted">
                         {r.to_floor && `floor +${sol(BigInt(r.to_floor), 6)} SOL`}
                         {r.creator_held && Number(r.creator_held) > 0 && ` · creator +${sol(BigInt(r.creator_held), 6)}`}
                         {r.paid && r.job === "payout" && `${sol(BigInt(r.paid), 6)} SOL to ${short(r.creator ?? "")}`}
                         {r.burned && Number(r.burned) > 0 && ` · burned ${r.burned}`}
                       </span>
                     </span>
-                    <span className="text-faint">{new Date(r.at).toLocaleString()}</span>
+                    <span className="text-subtle">{new Date(r.at).toLocaleString()}</span>
                   </a>
                 ))}
               </div>
@@ -62,16 +63,16 @@ export default function LedgerPage() {
           </section>
           <section className="space-y-2">
             <h2 className="display text-2xl">Floor activity</h2>
-            {!evs ? <p className="text-faint">Loading…</p> : (
-              <div className="card divide-y divide-slab-2 p-0">
+            {!evs ? <p className="text-subtle">Loading…</p> : (
+              <div className="card divide-y divide-line p-0">
                 {evs.map((e) => (
-                  <a key={`${e.sig}-${e.kind}`} href={txUrl(e.sig)} target="_blank" className="flex justify-between px-5 py-3 text-sm hover:bg-slab-2">
-                    <span className={e.ok ? "" : "text-blood"}>
+                  <a key={`${e.sig}-${e.kind}`} href={txUrl(e.sig)} target="_blank" className="flex justify-between px-5 py-3 text-sm hover:bg-soft">
+                    <span className={e.ok ? "" : "text-danger"}>
                       <b className="capitalize">{e.kind.replace("_", " ")}</b>
-                      {e.mint && <span className="ml-2 font-mono text-faint">{short(e.mint)}</span>}
-                      {e.kind === "back" && e.amount && <span className="ml-2 text-acid">+{sol(BigInt(e.amount), 6)} SOL</span>}
+                      {e.mint && <span className="ml-2 font-mono text-subtle">{short(e.mint)}</span>}
+                      {e.kind === "back" && e.amount && <span className="ml-2 text-blue">+{sol(BigInt(e.amount), 6)} SOL</span>}
                     </span>
-                    <span className="text-faint">{e.block_time ? new Date(e.block_time * 1000).toLocaleString() : "—"}</span>
+                    <span className="text-subtle">{e.block_time ? new Date(e.block_time * 1000).toLocaleString() : "—"}</span>
                   </a>
                 ))}
               </div>
@@ -79,13 +80,13 @@ export default function LedgerPage() {
           </section>
         </>
       ) : !sigs ? (
-        <p className="text-faint">Loading…</p>
+        <p className="text-subtle">Loading…</p>
       ) : (
-        <div className="card divide-y divide-slab-2 p-0">
+        <div className="card divide-y divide-line p-0">
           {sigs.map((s) => (
-            <a key={s.signature} href={txUrl(s.signature)} target="_blank" className="flex justify-between px-5 py-3 font-mono text-sm hover:bg-slab-2">
-              <span className={s.err ? "text-blood" : ""}>{short(s.signature)}{s.err ? " (failed)" : ""}</span>
-              <span className="text-faint">{s.blockTime ? new Date(s.blockTime * 1000).toLocaleString() : "—"}</span>
+            <a key={s.signature} href={txUrl(s.signature)} target="_blank" className="flex justify-between px-5 py-3 font-mono text-sm hover:bg-soft">
+              <span className={s.err ? "text-danger" : ""}>{short(s.signature)}{s.err ? " (failed)" : ""}</span>
+              <span className="text-subtle">{s.blockTime ? new Date(s.blockTime * 1000).toLocaleString() : "—"}</span>
             </a>
           ))}
         </div>

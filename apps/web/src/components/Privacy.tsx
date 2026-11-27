@@ -73,39 +73,39 @@ export function PrivacyBar() {
   if (!p) return null;
   if (!p.session) {
     return (
-      <div className="space-y-2 border-t-2 border-slab-2 pt-3">
+      <div className="space-y-2 border-t border-line pt-3">
         <button type="button" onClick={p.enable} disabled={p.busy} className="btn btn-ghost py-2 text-xs">
           {p.busy ? "Sign in wallet…" : "Enable private mode"}
         </button>
-        <p className="text-xs text-faint">
+        <p className="text-xs text-subtle">
           Beta, via Helius Privacy Rings. Your wallet signs one message to create your private balance. Nothing is sent.
         </p>
-        {p.error && <p className="text-xs text-blood">{p.error}</p>}
+        {p.error && <p className="text-xs text-danger">{p.error}</p>}
       </div>
     );
   }
   return (
-    <div className="flex items-center justify-between gap-3 border-t-2 border-slab-2 pt-3">
+    <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
       <label className="flex cursor-pointer items-center gap-2 font-mono text-xs font-bold uppercase">
-        <input type="checkbox" checked={p.on} onChange={(e) => p.setOn(e.target.checked)} className="h-4 w-4 accent-[#ff5fa2]" />
+        <input type="checkbox" checked={p.on} onChange={(e) => p.setOn(e.target.checked)} className="h-4 w-4 accent-[#ff6a13]" />
         Private
       </label>
-      <span className="font-mono text-xs text-dim">private balance: {p.balance === null ? "…" : `${sol(p.balance, 6)} SOL`}</span>
+      <span className="font-mono text-xs text-muted">private balance: {p.balance === null ? "…" : `${sol(p.balance, 6)} SOL`}</span>
     </div>
   );
 }
 
 /** Sends an already-built transaction (bytes) from the privacy SDK through the wallet. */
 export function RawSendButton({
-  account, label, build, onDone, disabled,
-}: { account: UiWalletAccount; label: string; build: () => Promise<Uint8Array>; onDone: (signature: string) => Promise<void>; disabled?: boolean }) {
+  account, label, build, onDone, disabled, variant = "private",
+}: { account: UiWalletAccount; label: string; build: () => Promise<Uint8Array>; onDone: (signature: string) => Promise<void>; disabled?: boolean; variant?: "private" | "primary" }) {
   const signAndSend = useSignAndSendTransaction(account, CHAIN);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string }>();
   return (
     <div className="space-y-2">
       <button
-        className="btn btn-hot"
+        className={variant === "private" ? "btn btn-hot" : "btn"}
         disabled={busy || disabled}
         onClick={async () => {
           setBusy(true);
@@ -126,7 +126,7 @@ export function RawSendButton({
         {busy ? "Confirm in wallet…" : label}
       </button>
       {msg && (
-        <p className={`text-xs ${msg.ok ? "text-acid" : "text-blood"}`}>
+        <p className={`text-xs ${msg.ok ? "text-blue" : "text-danger"}`}>
           {msg.text} {msg.sig && <a className="underline" href={txUrl(msg.sig)} target="_blank">view tx</a>}
         </p>
       )}

@@ -33,7 +33,7 @@ export default function Docs() {
         <div className="card card-flat space-y-1 p-3">
           <div className="label px-2 pb-2">On this page</div>
           {TOC.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="block px-2 py-1 text-sm text-dim hover:bg-slab-2 hover:text-paper">
+            <a key={id} href={`#${id}`} className="block px-2 py-1 text-sm text-muted hover:bg-soft hover:text-fg">
               {label}
             </a>
           ))}
@@ -41,7 +41,7 @@ export default function Docs() {
       </aside>
 
       <article className="prose-bats max-w-3xl">
-        <span className="tag text-acid">Docs</span>
+        <span className="tag text-blue">Docs</span>
         <h1 className="display mt-4 text-5xl md:text-6xl">How BATS works</h1>
         <p className="text-lg">
           BATS gives any Solana token a SOL floor: a price at which holders can always sell back to the protocol, and borrow
@@ -62,10 +62,10 @@ export default function Docs() {
         <p>Tokens stay plain SPL or Token-2022 tokens. They trade on their normal pools and every aggregator routes them.</p>
 
         <h2 id="how-the-floor-works">How the floor works</h2>
-        <div className="card card-hot my-6 font-mono not-prose">
-          <div className="text-sm text-dim">floor per token =</div>
+        <div className="card card-glow my-6 font-mono not-prose">
+          <div className="text-sm text-muted">floor per token =</div>
           <div className="mt-2 text-lg">(SOL in the vault above rent + SOL out on loan)</div>
-          <div className="my-1 border-t-3 border-paper" />
+          <div className="my-1 border-t border-line" />
           <div className="text-lg">total token supply</div>
         </div>
         <p>

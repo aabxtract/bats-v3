@@ -59,25 +59,25 @@ export function PayoutPreference({ account }: { account: UiWalletAccount }) {
 
   if (!INDEXER_URL) return null;
   return (
-    <div className="card card-hot space-y-4">
+    <div className="card card-glow space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="label">Payouts</div>
-          <div className="mt-1 font-extrabold">{current === null ? "…" : current ? "Private (Privacy Rings)" : "Public (to your wallet)"}</div>
+          <div className="mt-1 font-semibold">{current === null ? "…" : current ? "Private (Privacy Rings)" : "Public (to your wallet)"}</div>
         </div>
-        <div className="grid grid-cols-2 border-3 border-paper">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 text-sm">
           <button type="button" disabled={!!step || current === false} onClick={() => choose(false)}
-            className={`px-4 py-2 font-mono text-sm font-bold ${current === false ? "bg-acid text-ink" : "text-dim hover:bg-slab-2"}`}>Public</button>
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${current === false ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>Public</button>
           <button type="button" disabled={!!step || current === true} onClick={() => choose(true)}
-            className={`px-4 py-2 font-mono text-sm font-bold ${current === true ? "bg-hot text-ink" : "text-dim hover:bg-slab-2"}`}>Private</button>
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${current === true ? "bg-orange text-white" : "text-muted hover:bg-white"}`}>Private</button>
         </div>
       </div>
-      <p className="text-xs text-faint">
+      <p className="text-xs text-subtle">
         Private payouts land in your Helius Privacy Rings balance instead of your wallet. The payout itself (amount, that it
         happened) is public; where the SOL goes next is not. Paid hourly once you&apos;re owed 0.01 SOL.
       </p>
-      {step && <p className="text-xs text-sky">{step}</p>}
-      {err && <p className="text-xs text-blood">{err}</p>}
+      {step && <p className="text-xs text-blue">{step}</p>}
+      {err && <p className="text-xs text-danger">{err}</p>}
     </div>
   );
 }

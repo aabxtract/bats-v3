@@ -17,6 +17,11 @@ export interface JupQuote {
   [k: string]: unknown;
 }
 
+/** Any pair, exact input (e.g. SOL -> a meme token on the Trade tab). */
+export async function quoteExactIn(inputMint: string, outputMint: string, amount: bigint, slippageBps = SLIPPAGE_BPS): Promise<JupQuote> {
+  return quote(inputMint, outputMint, amount, "ExactIn", slippageBps);
+}
+
 /** SOL -> USDC for exactly `lamports` (borrow proceeds). */
 export async function quoteSolToUsdc(lamports: bigint): Promise<JupQuote> {
   return quote(SOL_MINT, USDC_MINT, lamports, "ExactIn");
@@ -26,8 +31,8 @@ export async function quoteUsdcForSol(lamports: bigint): Promise<JupQuote> {
   return quote(USDC_MINT, SOL_MINT, lamports, "ExactOut");
 }
 
-async function quote(inputMint: string, outputMint: string, amount: bigint, swapMode: "ExactIn" | "ExactOut"): Promise<JupQuote> {
-  const q = new URLSearchParams({ inputMint, outputMint, amount: amount.toString(), slippageBps: String(SLIPPAGE_BPS), swapMode });
+async function quote(inputMint: string, outputMint: string, amount: bigint, swapMode: "ExactIn" | "ExactOut", slippageBps = SLIPPAGE_BPS): Promise<JupQuote> {
+  const q = new URLSearchParams({ inputMint, outputMint, amount: amount.toString(), slippageBps: String(slippageBps), swapMode });
   const r = await fetch(`${API}/quote?${q}`);
   const j = await r.json();
   if (!r.ok || j.error) throw new Error(`Jupiter quote failed: ${j.error ?? r.status}`);

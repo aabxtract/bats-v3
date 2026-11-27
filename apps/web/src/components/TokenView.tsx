@@ -1,4 +1,5 @@
 "use client";
+import { TokenAvatar } from "./TokenAvatar";
 import { use, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { address, isAddress, type Address, type Instruction } from "@solana/kit";
@@ -9,13 +10,14 @@ import {
   accountUrl, fetcher, formatUnits, parseUnits, prices, short, sol, tokenBalance, tokenMeta, txUrl, type TokenMeta,
 } from "@/lib/solana";
 import { useSend } from "./useSend";
+import { TradeForm } from "./TradeForm";
 import { PrivacyBar, PrivacyProvider, RawSendButton, usePrivacy } from "./Privacy";
 import { IS_DEVNET } from "@/lib/env";
 import { computeUnitLimitIx, quoteSolToUsdc, quoteUsdcForSol, swapInstructions, usdc, type JupQuote } from "@/lib/jupiter";
 import { FloorChart } from "./FloorChart";
 import { Activity, LoanBadge, ShareButton } from "./TokenExtras";
 
-type Tab = "back" | "redeem" | "borrow";
+type Tab = "trade" | "back" | "redeem" | "borrow";
 
 interface State {
   view: B.VaultView | null;
@@ -43,7 +45,7 @@ function t22Extensions(d: Uint8Array): number[] {
 
 export function TokenView({ params }: { params: Promise<{ mint: string }> }) {
   const { mint: raw } = use(params);
-  if (!isAddress(raw)) return <p className="pt-10 text-blood">That isn&apos;t a valid mint address.</p>;
+  if (!isAddress(raw)) return <p className="pt-10 text-danger">That isn&apos;t a valid mint address.</p>;
   return <TokenInner mint={address(raw)} />;
 }
 
@@ -69,23 +71,18 @@ function TokenInner({ mint }: { mint: Address }) {
     load().catch((e) => setErr(String(e?.message ?? e)));
   }, [load]);
 
-  if (err) return <p className="pt-10 text-blood">{err}</p>;
-  if (!s) return <p className="pt-10 text-faint">Loading…</p>;
-  if (!s.mintInfo || !s.mintOwner) return <p className="pt-10 text-blood">No token mint at {mint}.</p>;
+  if (err) return <p className="pt-10 text-danger">{err}</p>;
+  if (!s) return <p className="pt-10 text-subtle">Loading…</p>;
+  if (!s.mintInfo || !s.mintOwner) return <p className="pt-10 text-danger">No token mint at {mint}.</p>;
 
   const title = s.meta.symbol ? `$${s.meta.symbol}` : short(mint);
   return (
     <div className="space-y-8 pt-8">
       <div className="flex items-center gap-4">
-        {s.meta.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.meta.image} alt="" className="h-14 w-14" />
-        ) : (
-          <div className="h-14 w-14 bg-slab-2" />
-        )}
+        <TokenAvatar image={s.meta.image} symbol={s.meta.symbol} mint={mint} size={60} />
         <div>
           <h1 className="text-3xl display">{title}</h1>
-          <a href={accountUrl(mint)} target="_blank" className="font-mono text-xs text-faint hover:text-acid">{mint}</a>
+          <a href={accountUrl(mint)} target="_blank" className="font-mono text-xs text-subtle hover:text-blue">{mint}</a>
         </div>
         <ShareButton title={title} />
       </div>
@@ -112,16 +109,16 @@ function Attach({ s, mint, account, reload }: { s: State; mint: Address; account
     <div className="card max-w-xl space-y-4">
       <h2 className="text-xl font-bold">No floor yet</h2>
       {problems.length ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-blood">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-danger">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
       ) : (
         <>
-          <p className="text-dim">
+          <p className="text-muted">
             Anyone can attach a floor vault to this token. It costs only rent, and the token keeps trading on its normal pools.
           </p>
           {account ? (
             <SendButton account={account} label="Attach a floor" build={() => B.attachIxs({ payer: address(account.address), mint, tokenProgram: tp })} onDone={reload} />
           ) : (
-            <p className="text-sm text-faint">Connect a wallet to attach.</p>
+            <p className="text-sm text-subtle">Connect a wallet to attach.</p>
           )}
         </>
       )}
@@ -138,17 +135,17 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
   const maxLoan = B.maxNewPrincipal(v.floor.backing, v.vault.debt, v.floor.liquid);
   const sp = useSearchParams();
   const want = sp.get("action");
-  const [tab, setTab] = useState<Tab>(want === "redeem" || want === "borrow" ? want : "back");
+  const [tab, setTab] = useState<Tab>(want === "redeem" || want === "borrow" || want === "back" ? want : "trade");
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
       <div className="space-y-6">
-        <div className="card card-acid">
+        <div className="card card-glow">
           <div className="label">{ratio !== undefined ? "Floor ÷ price" : "Floor per token"}</div>
-          <div className="mt-2 break-all font-mono text-5xl font-bold text-acid md:text-6xl">
+          <div className="mt-2 break-all font-mono text-5xl font-bold text-blue md:text-6xl">
             {ratio !== undefined ? `${(ratio * 100).toFixed(2)}%` : `${floorPerToken.toPrecision(4)} SOL`}
           </div>
-          <p className="mt-2 text-sm text-faint">
+          <p className="mt-2 text-sm text-subtle">
             {ratio !== undefined
               ? "The share of the market price you can always redeem for in SOL. It only goes up."
               : "What each token is backed by in SOL right now. No market price yet (devnet or unlisted), so no ratio."}
@@ -164,28 +161,30 @@ function Vault({ s, account, reload }: { s: State & { view: B.VaultView }; accou
           <Stat label="Supply" value={formatUnits(v.floor.supply, dec, 0)} />
           <Stat label="Can still lend" value={`${sol(maxLoan)} SOL`} />
         </div>
-        <div className="card grid gap-2 text-sm text-dim">
-          <Row k="Vault" v={<a className="font-mono hover:text-acid" href={accountUrl(v.vaultAddress)} target="_blank">{short(v.vaultAddress)}</a>} />
+        <div className="card grid gap-2 text-sm text-muted">
+          <Row k="Vault" v={<a className="font-mono hover:text-blue" href={accountUrl(v.vaultAddress)} target="_blank">{short(v.vaultAddress)}</a>} />
           <Row k="Creator" v={v.vault.creator ? <span className="font-mono">{short(v.vault.creator)}</span> : "none (fee share stays in the vault)"} />
           <Row k="Type" v={v.vault.floorBps ? `Launchpad · ${v.vault.floorBps / 100}% of fees to floor` : "Attached"} />
           <Row k="Token program" v={v.vault.tokenProgram === B.TOKEN_2022_PROGRAM ? "Token-2022" : "SPL Token"} />
           {v.config.maxBacking > 0n && <Row k="Backing cap" v={`${sol(v.config.maxBacking)} SOL (launch safety cap)`} />}
-          {v.config.paused && <Row k="Status" v={<span className="text-sun">Paused: redeem and repay still work</span>} />}
+          {v.config.paused && <Row k="Status" v={<span className="text-orange">Paused: redeem and repay still work</span>} />}
         </div>
       </div>
 
       <MaybePrivacy account={account}>
       <div className="space-y-4">
-        <div className="card card-acid space-y-4">
-          <div className="grid grid-cols-3 border-3 border-paper bg-ink text-sm">
-            {(["back", "redeem", "borrow"] as Tab[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`py-2 font-mono text-sm font-bold uppercase tracking-wide ${tab === t ? "bg-acid text-ink" : "text-dim hover:bg-slab-2 hover:text-paper"}`}>
+        <div className="card card-glow space-y-4">
+          <div className="grid grid-cols-4 gap-1 rounded-xl bg-soft p-1 text-sm">
+            {(["trade", "back", "redeem", "borrow"] as Tab[]).map((t) => (
+              <button key={t} onClick={() => setTab(t)} className={`rounded-lg py-2 text-sm font-semibold capitalize ${tab === t ? "bg-blue text-white" : "text-muted hover:bg-white hover:text-fg"}`}>
                 {t}
               </button>
             ))}
           </div>
           {!account ? (
-            <p className="py-6 text-center text-sm text-faint">Connect a wallet to {tab}.</p>
+            <p className="py-6 text-center text-sm text-subtle">Connect a wallet to {tab}.</p>
+          ) : tab === "trade" ? (
+            <TradeForm v={v} account={account} reload={reload} />
           ) : tab === "back" ? (
             <BackForm v={v} account={account} reload={reload} />
           ) : tab === "redeem" ? (
@@ -214,7 +213,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
       <span>{k}</span>
-      <span className="text-right text-paper">{v}</span>
+      <span className="text-right text-fg">{v}</span>
     </div>
   );
 }
@@ -253,7 +252,7 @@ function SendButton({
         {busy ? "Confirm in wallet…" : label}
       </button>
       {msg && (
-        <p className={`text-xs ${msg.ok ? "text-acid" : "text-blood"}`}>
+        <p className={`text-xs ${msg.ok ? "text-blue" : "text-danger"}`}>
           {msg.text} {msg.sig && <a className="underline" href={txUrl(msg.sig)} target="_blank">view tx</a>}
         </p>
       )}
@@ -277,12 +276,12 @@ function BackForm({ v, account, reload }: { v: B.VaultView; account: UiWalletAcc
   const newFloor = v.floor.supply > 0n ? (Number(v.floor.backing + lamports) / Number(v.floor.supply)) * 10 ** v.mintInfo.decimals / 1e9 : 0;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-dim">Send SOL to the vault. It can never be withdrawn — it only raises the floor for every holder.</p>
+      <p className="text-sm text-muted">Send SOL to the vault. It can never be withdrawn — it only raises the floor for every holder.</p>
       <input className="input" placeholder="0.0 SOL" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      {lamports > 0n && <p className="text-xs text-faint">New floor ≈ {newFloor.toPrecision(4)} SOL per token</p>}
+      {lamports > 0n && <p className="text-xs text-subtle">New floor ≈ {newFloor.toPrecision(4)} SOL per token</p>}
       {priv?.on && priv.session ? (
         <>
-          <p className="text-xs text-hot">Private: the SOL comes from your private balance, so the backing can&apos;t be traced to your wallet. The amount arriving is public.</p>
+          <p className="text-xs text-orange">Private: the SOL comes from your private balance, so the backing can&apos;t be traced to your wallet. The amount arriving is public.</p>
           <RawSendButton account={account} label="Back privately" disabled={lamports === 0n || (priv.balance !== null && lamports > priv.balance)}
             onDone={async (sig) => { await priv.refreshBalance(sig); await reload(); }}
             build={() => priv.session!.backTx(v.vaultAddress, lamports)} />
@@ -306,14 +305,14 @@ function RedeemForm({ v, account, reload }: { v: B.VaultView; account: UiWalletA
   const illiquid = q && q.toHolder + q.toTreasury > v.floor.liquid;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-dim">Burn tokens for SOL at the floor, minus 2%. 1.5% stays in the vault and raises the floor.</p>
-      <div className="flex items-center justify-between text-xs text-faint">
+      <p className="text-sm text-muted">Burn tokens for SOL at the floor, minus 2%. 1.5% stays in the vault and raises the floor.</p>
+      <div className="flex items-center justify-between text-xs text-subtle">
         <span>Balance: {bal === undefined ? "…" : formatUnits(bal, dec)}</span>
         {bal ? <button className="underline" onClick={() => setAmt(formatUnits(bal, dec, dec).replace(/,/g, ""))}>max</button> : null}
       </div>
       <input className="input" placeholder="0 tokens" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      {q && <p className="text-sm">You receive <span className="font-mono text-acid">{sol(q.toHolder, 9)} SOL</span></p>}
-      {illiquid && <p className="text-xs text-sun">Not enough liquid SOL in the vault right now (some is on loan).</p>}
+      {q && <p className="text-sm">You receive <span className="font-mono text-blue">{sol(q.toHolder, 9)} SOL</span></p>}
+      {illiquid && <p className="text-xs text-orange">Not enough liquid SOL in the vault right now (some is on loan).</p>}
       <SendButton account={account} label="Redeem" disabled={!q || q.toHolder === 0n || tooMuch || !!illiquid}
         onDone={async () => { setNonce((n) => n + 1); await reload(); }}
         build={async () => (await B.redeemIxs(v, { holder: address(account.address), amount })).ixs} />
@@ -337,34 +336,34 @@ function BorrowForm({ v, account, reload, maxLoan }: { v: B.VaultView; account: 
   const jq = useJupQuote(asUsdc && q && q.toBorrower > 0n ? q.toBorrower : null, quoteSolToUsdc);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-dim">Lock tokens, get up to 90% of their floor value. No interest, no liquidation. Repay any time to unlock.</p>
-      <div className="flex items-center justify-between text-xs text-faint">
+      <p className="text-sm text-muted">Lock tokens, get up to 90% of their floor value. No interest, no liquidation. Repay any time to unlock.</p>
+      <div className="flex items-center justify-between text-xs text-subtle">
         <span>Balance: {bal === undefined ? "…" : formatUnits(bal, dec)}</span>
         {bal ? <button className="underline" onClick={() => setAmt(formatUnits(bal, dec, dec).replace(/,/g, ""))}>max</button> : null}
       </div>
       <input className="input" placeholder="0 tokens as collateral" value={amt} onChange={(e) => setAmt(e.target.value)} />
       <div>
-        <div className="flex justify-between text-xs text-faint"><span>Term</span><span>{days} day{days > 1 ? "s" : ""}</span></div>
-        <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#c8ff3a]" />
+        <div className="flex justify-between text-xs text-subtle"><span>Term</span><span>{days} day{days > 1 ? "s" : ""}</span></div>
+        <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#1f5bff]" />
       </div>
       {q && (
-        <div className="space-y-1 bg-ink p-3 text-sm">
-          <div className="flex justify-between"><span className="text-faint">Loan</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
-          <div className="flex justify-between"><span className="text-faint">Fee (2%)</span><span className="font-mono">−{sol(q.principal - q.toBorrower, 9)}</span></div>
-          <div className="flex justify-between"><span>You receive</span><span className="font-mono text-acid">
+        <div className="space-y-1 bg-soft p-3 rounded-xl text-sm">
+          <div className="flex justify-between"><span className="text-subtle">Loan</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
+          <div className="flex justify-between"><span className="text-subtle">Fee (2%)</span><span className="font-mono">−{sol(q.principal - q.toBorrower, 9)}</span></div>
+          <div className="flex justify-between"><span>You receive</span><span className="font-mono text-blue">
             {asUsdc ? (jq.quote ? `≈ ${usdc(jq.quote.outAmount)} USDC` : jq.error ? "no route" : "quoting…") : `${sol(q.toBorrower, 9)} SOL`}
           </span></div>
-          {asUsdc && jq.quote && <div className="flex justify-between text-xs text-faint"><span>At least (0.5% slippage)</span><span className="font-mono">{usdc(jq.quote.otherAmountThreshold)} USDC</span></div>}
-          <div className="flex justify-between text-xs text-faint"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
+          {asUsdc && jq.quote && <div className="flex justify-between text-xs text-subtle"><span>At least (0.5% slippage)</span><span className="font-mono">{usdc(jq.quote.otherAmountThreshold)} USDC</span></div>}
+          <div className="flex justify-between text-xs text-subtle"><span>Repay to unlock</span><span className="font-mono">{sol(q.principal, 9)} SOL</span></div>
         </div>
       )}
-      {overCap && <p className="text-xs text-sun">This vault can lend at most {sol(maxLoan)} SOL right now (debt is capped at 50% of backing).</p>}
+      {overCap && <p className="text-xs text-orange">This vault can lend at most {sol(maxLoan)} SOL right now (debt is capped at 50% of backing).</p>}
       {isPrivate ? (
-        <p className="text-xs text-hot">Private: the SOL lands in your private balance in the same transaction. The loan itself (wallet, collateral, amount) stays public.</p>
+        <p className="text-xs text-orange">Private: the SOL lands in your private balance in the same transaction. The loan itself (wallet, collateral, amount) stays public.</p>
       ) : (
         <ReceiveToggle asUsdc={asUsdc} setAsUsdc={setAsUsdc} />
       )}
-      <p className="text-xs text-faint">
+      <p className="text-xs text-subtle">
         {asUsdc
           ? "The loan is still owed in SOL. If SOL rises before you repay, repaying costs more USDC."
           : "If the loan expires unpaid, the collateral is burned and you keep the SOL."}
@@ -405,7 +404,7 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
   const fee = B.extendFee(loan.principal, v.vault.creator !== null).fee;
   const done = async () => { await reload(); await refresh(); };
   return (
-    <div className="card card-hot space-y-4">
+    <div className="card card-glow space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="font-bold">Your loan</h3>
         <LoanBadge expiresAt={Number(loan.expiresAt)} />
@@ -413,16 +412,16 @@ function LoanPanel({ v, account, reload }: { v: B.VaultView; account: UiWalletAc
       <div className="space-y-1 text-sm">
         <Row k="Collateral" v={<span className="font-mono">{formatUnits(loan.collateral, v.mintInfo.decimals)}</span>} />
         <Row k="Owed" v={<span className="font-mono">{sol(loan.principal, 9)} SOL</span>} />
-        <Row k={expired ? "Expired" : "Expires"} v={<span className={expired ? "text-sun" : ""}>{new Date(Number(loan.expiresAt) * 1000).toLocaleString()}</span>} />
+        <Row k={expired ? "Expired" : "Expires"} v={<span className={expired ? "text-orange" : ""}>{new Date(Number(loan.expiresAt) * 1000).toLocaleString()}</span>} />
       </div>
-      {expired && <p className="text-xs text-sun">Expired: you can still repay until a keeper settles it.</p>}
+      {expired && <p className="text-xs text-orange">Expired: you can still repay until a keeper settles it.</p>}
       <SendButton account={account} label={`Repay ${sol(loan.principal)} SOL`} onDone={done}
         build={() => B.repayIxs(v, { borrower: address(account.address) })} />
       {!IS_DEVNET && <RepayWithUsdc v={v} account={account} principal={loan.principal} done={done} />}
       {!expired && (
-        <div className="space-y-2 border-t border-paper pt-4">
-          <div className="flex justify-between text-xs text-faint"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
-          <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#c8ff3a]" />
+        <div className="space-y-2 border-t border-line pt-4">
+          <div className="flex justify-between text-xs text-subtle"><span>Extend to {days} days from now</span><span>fee {sol(fee, 6)} SOL</span></div>
+          <input type="range" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full accent-[#1f5bff]" />
           <SendButton account={account} label="Extend" onDone={done}
             build={() => B.extendIxs(v, { borrower: address(account.address), termSecs: BigInt(days * 86_400) })} />
         </div>
@@ -450,14 +449,14 @@ function ReceiveToggle({ asUsdc, setAsUsdc }: { asUsdc: boolean; setAsUsdc: (b: 
   return (
     <div className="space-y-1">
       <div className="label">Receive as</div>
-      <div className="grid grid-cols-2 border-3 border-paper">
-        <button type="button" onClick={() => setAsUsdc(false)} className={`py-2 font-mono text-sm font-bold ${!asUsdc ? "bg-acid text-ink" : "text-dim hover:bg-slab-2"}`}>SOL</button>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1 text-sm">
+        <button type="button" onClick={() => setAsUsdc(false)} className={`rounded-lg py-2 text-sm font-semibold ${!asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>SOL</button>
         <button type="button" disabled={IS_DEVNET} onClick={() => setAsUsdc(true)}
-          className={`py-2 font-mono text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40 ${asUsdc ? "bg-acid text-ink" : "text-dim hover:bg-slab-2"}`}>
+          className={`rounded-lg py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${asUsdc ? "bg-blue text-white" : "text-muted hover:bg-white"}`}>
           USDC{IS_DEVNET ? " · mainnet" : ""}
         </button>
       </div>
-      {IS_DEVNET && <p className="text-xs text-faint">USDC loans swap through Jupiter, which only runs on mainnet.</p>}
+      {IS_DEVNET && <p className="text-xs text-subtle">USDC loans swap through Jupiter, which only runs on mainnet.</p>}
     </div>
   );
 }

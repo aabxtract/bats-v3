@@ -54,17 +54,18 @@ export function floorInstructions(tx: JsonTx): RawIx[] {
 }
 
 /** Name/symbol via the DAS getAsset method (Helius RPC). Empty on RPCs without DAS. */
-async function tokenMetadata(rpcUrl: string, mint: string): Promise<{ name: string | null; symbol: string | null }> {
+async function tokenMetadata(rpcUrl: string, mint: string): Promise<{ name: string | null; symbol: string | null; image: string | null }> {
   try {
     const r = await fetch(rpcUrl, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAsset", params: { id: mint } }),
     });
-    const j = (await r.json()) as { result?: { content?: { metadata?: { name?: string; symbol?: string } } } };
-    const md = j.result?.content?.metadata;
-    return { name: md?.name?.trim() || null, symbol: md?.symbol?.trim() || null };
+    const j = (await r.json()) as { result?: { content?: { metadata?: { name?: string; symbol?: string }; links?: { image?: string } } } };
+    const c = j.result?.content;
+    const image = c?.links?.image?.trim() || null;
+    return { name: c?.metadata?.name?.trim() || null, symbol: c?.metadata?.symbol?.trim() || null, image: image && /^https:\/\//.test(image) ? image : null };
   } catch {
-    return { name: null, symbol: null };
+    return { name: null, symbol: null, image: null };
   }
 }
 
@@ -126,7 +127,7 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
     const meta = await D.vaultMeta(db, mint);
     if (!meta?.symbol) {
       const m = await tokenMetadata(rpcUrl, mint);
-      if (m.symbol || m.name) await D.setVaultMeta(db, mint, m.name, m.symbol);
+      if (m.symbol || m.name) await D.setVaultMeta(db, mint, m.name, m.symbol, m.image ?? "");
     }
     await D.addFloorSnapshot(db, { mint, slot: at.slot, blockTime: at.blockTime, backing: v.floor.backing.toString(), supply: v.floor.supply.toString(), floorPerToken: fpt });
   }
@@ -140,7 +141,7 @@ export async function catchUp(rpcUrl: string, db: D.Db, max = 200): Promise<RunR
   // Backfill names/symbols for a few older vaults per pass (bots resolve tickers with these).
   for (const { mint } of await D.vaultsMissingMeta(db)) {
     const m = await tokenMetadata(rpcUrl, mint);
-    await D.setVaultMeta(db, mint, m.name ?? "", m.symbol); // "" marks "looked up, none found"
+    await D.setVaultMeta(db, mint, m.name ?? "", m.symbol, m.image ?? ""); // "" marks "looked up, none found"
   }
   return { transactions: batch.length, events, vaults: touched.size, more };
 }

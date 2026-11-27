@@ -31,8 +31,8 @@ export function HomeStats() {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
       {items.map(([k, v], i) => (
-        <div key={k} className={`card card-flat border-3 ${i === 0 ? "bg-acid text-ink" : ""}`}>
-          <div className={`label ${i === 0 ? "text-ink/70" : ""}`}>{k}</div>
+        <div key={k} className={`card card-flat border ${i === 0 ? "bg-blue text-white" : ""}`}>
+          <div className={`label ${i === 0 ? "text-white" : ""}`}>{k}</div>
           <div className="mt-2 font-mono text-2xl font-bold md:text-3xl">{v}</div>
         </div>
       ))}

@@ -3,7 +3,7 @@ import { TokenView } from "@/components/TokenView";
 
 export default function TokenPage({ params }: PageProps<"/t/[mint]">) {
   return (
-    <Suspense fallback={<p className="pt-10 text-faint">Loading…</p>}>
+    <Suspense fallback={<p className="pt-10 text-subtle">Loading…</p>}>
       <TokenView params={params} />
     </Suspense>
   );
