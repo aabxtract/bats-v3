@@ -1,10 +1,12 @@
+"use client";
 import { C } from "@/lib/coins";
-import { FlipCoin } from "./FlipCoin";
+import { FlipCoin, SPIN_MS, useFlipScheduler } from "./FlipCoin";
 
 const MEMES = [C.bonk, C.popcat, C.pengu, C.moodeng];
 const STOCKS = [C.nvdax, C.tslax, C.aaplx, C.spyx];
 const CASH = [C.sol, C.usdc];
-const SPIN_MS = 1600, HOLD_MS = 2500, EVERY = SPIN_MS + HOLD_MS;
+// One coin at a time: a slow spin, then a pause before the next coin (on the far side of the group) turns.
+const EVERY = SPIN_MS + 2500;
 
 /**
  * A 6-step cycle starting at `start`: memes and stocks alternate, walking through the whole set, and SOL/USDC appears
@@ -25,6 +27,11 @@ function cycleFor(start: string, i: number): string[] {
   return out;
 }
 
+// Flip order hops across the group so consecutive flips are never neighbours:
+// top-left, bottom-right, top-right, bottom-left, centre, right, left, bottom.
+const HERO_ORDER = [0, 7, 1, 5, 2, 4, 3, 6];
+const HERO_CYCLES = [C.bonk, C.nvdax, C.popcat, C.tslax, C.pengu, C.spyx, C.moodeng, C.aaplx].map((c, i) => cycleFor(c, i));
+
 const HERO = [
   { start: C.bonk, top: "6%", left: "14%", size: 96 },
   { start: C.nvdax, top: "2%", left: "60%", size: 78 },
@@ -38,6 +45,7 @@ const HERO = [
 
 /** Hero art (hidden on phones): meme coins and tokenized stocks flipping into each other, and now and then into SOL or USDC. */
 export function CoinCloud() {
+  const steps = useFlipScheduler(HERO.length, HERO_ORDER, EVERY);
   return (
     <div className="relative mx-auto hidden aspect-square w-full max-w-[520px] md:block" aria-hidden>
       <div className="bloom absolute inset-[18%] rounded-full bg-[radial-gradient(circle,rgb(31_91_255/0.22),transparent_65%)] blur-2xl" />
@@ -45,8 +53,7 @@ export function CoinCloud() {
       {HERO.map((c, i) => (
         <div key={i} className="absolute" style={{ top: c.top, left: c.left, width: `${(c.size / 520) * 100}%` }}>
           <div className="floaty" style={{ animationDuration: `${6 + (i % 4)}s`, animationDelay: `${-i * 0.8}s` }}>
-            <FlipCoin cycle={cycleFor(c.start, i)} every={EVERY} offset={(i * EVERY) / HERO.length}
-              className="w-full transition-transform duration-300 hover:scale-110" />
+            <FlipCoin cycle={HERO_CYCLES[i]} step={steps[i]} className="w-full transition-transform duration-300 hover:scale-110" />
           </div>
         </div>
       ))}
@@ -64,13 +71,18 @@ const EDGE = [
   { start: C.spyx, cls: "right-[26%] top-[0%] hidden w-10 md:block md:w-12", tilt: -20 },
 ];
 
+// Alternate sides: left-top, right-bottom, left-bottom, right-top, left-middle, right-middle.
+const EDGE_ORDER = [0, 4, 1, 3, 2, 5];
+const EDGE_CYCLES = [C.pengu, C.nvdax, C.popcat, C.aaplx, C.moodeng, C.spyx].map((c, i) => cycleFor(c, i + 3));
+
 export function EdgeCoins() {
+  const steps = useFlipScheduler(EDGE.length, EDGE_ORDER, EVERY, 2500);
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
       {EDGE.map((c, i) => (
         <div key={i} className={`absolute ${c.cls}`} style={{ transform: `rotate(${c.tilt}deg)` }}>
           <div className="floaty" style={{ animationDuration: `${6.5 + (i % 3)}s`, animationDelay: `${-i * 1.1}s` }}>
-            <FlipCoin cycle={cycleFor(c.start, i + 3)} every={EVERY} offset={(i * EVERY) / EDGE.length} className="w-full" />
+            <FlipCoin cycle={EDGE_CYCLES[i]} step={steps[i]} className="w-full" />
           </div>
         </div>
       ))}
