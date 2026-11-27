@@ -8,4 +8,4 @@ export const CHAIN = need("NEXT_PUBLIC_CHAIN", process.env.NEXT_PUBLIC_CHAIN) as
 export const IS_DEVNET = CHAIN === "solana:devnet";
 
 /** Lending pools need the pool-enabled floor program on-chain. Flip after the program upgrade lands on this cluster. */
-export const POOLS_LIVE = false;
+export const POOLS_LIVE = true;
