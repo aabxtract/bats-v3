@@ -122,7 +122,30 @@ export class BatsAgent {
     return out;
   }
 
+  /** Whole tokens of `mint` this wallet holds (not counting collateral locked in loans). */
+  async balance(mint: string): Promise<number> {
+    const r = await this.rpc.getTokenAccountsByOwner(this.me, { mint: address(mint) }, { encoding: "jsonParsed" }).send();
+    let total = 0;
+    for (const a of r.value) total += Number((a.account.data as any).parsed?.info?.tokenAmount?.uiAmount ?? 0);
+    return total;
+  }
+
+  /** This wallet's SOL balance. */
+  async solBalance(): Promise<number> {
+    const { value } = await this.rpc.getBalance(this.me).send();
+    return toSol(value);
+  }
+
   // ---------- writes ----------
+  /** Burn `amount` whole tokens for SOL at the floor, minus 2%. */
+  async redeem(a: { mint: string; amount: string }) {
+    const { v } = await this.view(a.mint);
+    const amount = this.toBase(a.amount, v.mintInfo.decimals);
+    if (amount <= 0n) throw new Error("Redeem amount must be above zero.");
+    const { ixs } = await B.redeemIxs(v, { holder: this.me, amount });
+    return { signature: await this.send(ixs) };
+  }
+
   /** Lock `amount` whole tokens and borrow up to 90% of their floor value. `private` pays the SOL into a private balance. */
   async borrow(a: { mint: string; amount: string; days: number; source?: Source; private?: boolean }) {
     const { v, pv } = await this.view(a.mint);

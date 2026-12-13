@@ -25,6 +25,12 @@ await call("bats_wallet");
 await call("bats_token", { mint: GRAD });
 await call("bats_quote", { mint: GRAD, amount: "1000000" });
 await call("bats_loans");
+if (process.env.COINGECKO_API_KEY) {
+  const POPCAT = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr";
+  await call("bats_market", { mint: POPCAT });
+  await call("bats_advise", { mint: GRAD, market: POPCAT });
+  await call("bats_scout", { limit: 3 });
+}
 if (process.argv[2] === "borrow") {
   await call("bats_quote", { mint: GRAD, amount: "400000000", source: "vault" });
   await call("bats_borrow", { mint: GRAD, amount: "400000000", days: 1, source: "vault" });

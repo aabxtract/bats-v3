@@ -1,0 +1,28 @@
+{
+  "intervalSec": 300,
+  "paperSol": 0.01,
+  "policy": {
+    "dumpPct24h": 25,
+    "dumpPct1h": 12,
+    "recoverPct": 20,
+    "borrowFraction": 0.5,
+    "minLoanSol": 0.00005,
+    "minLiquidityUsd": 25000,
+    "termDays": 7,
+    "feeBufferSol": 0.001
+  },
+  "positions": [
+    {
+      "label": "4Pbc (devnet vault) · market: POPCAT",
+      "mint": "4Pbc6t158y9D9jCuQbw9QahKP6PjSvCYWybSDEMV6oKT",
+      "market": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+      "paperHoldings": 200000000
+    },
+    {
+      "label": "GRAD (devnet vault + pool) · market: worst trending dump",
+      "mint": "4BWyUjhM19iq9BvWdozgP6vmrwsLLRnbeJ4RgGu4RKqZ",
+      "market": "trending-dump",
+      "paperHoldings": 400000000
+    }
+  ]
+}

@@ -17,6 +17,13 @@ no liquidation. If a loan is never repaid, the agent keeps the SOL and the colla
 | `bats_repay` / `bats_extend` | Repay in full / push out the expiry |
 | `bats_loans` | Open loans for this wallet |
 | `bats_lend` / `bats_withdraw` / `bats_position` | Lending pools: deposit, withdraw, see your stake |
+| `bats_redeem` | Burn tokens for SOL at the floor (minus 2%) |
+| `bats_market` | Live CoinGecko market for a Solana token (price, 1h/24h moves, volatility, liquidity), plus price-to-floor if it has a floor |
+| `bats_advise` | Floor Guard advice: borrow instead of selling in a dump, repay on recovery, extend or repay near expiry, redeem under the floor, with the CoinGecko numbers behind it |
+| `bats_scout` | Trending or new long-tail Solana tokens on CoinGecko that can get a BATS floor, checked on mainnet |
+
+The market tools need `COINGECKO_API_KEY`. See [apps/guard](../guard/README.md) for the policy and the autonomous agent.
+Market data: Data by CoinGecko API · On-chain data provided by GeckoTerminal.
 
 ## Setup
 
@@ -36,6 +43,9 @@ Environment:
 | `BATS_MAX_LOAN_SOL` | Most the agent may borrow in one loan (default 0.5) |
 | `BATS_MAX_LEND_SOL` | Most it may deposit in one go (default 0.5) |
 | `HELIUS_API_KEY` | Optional: enables private loans (Helius Privacy Rings) |
+| `COINGECKO_API_KEY` | Optional: enables `bats_market`, `bats_advise`, `bats_scout` |
+| `COINGECKO_PLAN` | `pro` (default: Analyst, Lite, ...) or `demo` (free key) |
+| `MAINNET_RPC_URL` | Mainnet RPC for scout's mint checks (defaults to the public one) |
 
 ### Claude Code
 

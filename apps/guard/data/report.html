@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BATS Floor Guard</title>
+<style>
+  :root { --bg:#f7f7f5; --fg:#16181d; --muted:#626873; --card:#fff; --line:#e3e3df; --accent:#5b3fd6;
+          --borrow:#b45309; --repay:#047857; --redeem:#1d4ed8; --extend:#7c3aed; --hold:#626873; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111317; --fg:#ecedf0; --muted:#9aa0aa; --card:#191c22; --line:#2a2e36; --accent:#a493ff;
+          --borrow:#f59e0b; --repay:#34d399; --redeem:#60a5fa; --extend:#c4b5fd; --hold:#9aa0aa; } }
+  * { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif }
+  main { max-width:1080px; margin:0 auto; padding:32px 16px 64px } h1 { margin:0 0 4px; font-size:28px }
+  .lede { color:var(--muted); margin:0 0 24px; max-width:720px } a { color:var(--accent) }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin-bottom:32px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px }
+  .card header { display:flex; justify-content:space-between; align-items:center; gap:8px } .card h2 { margin:0; font-size:18px }
+  .summary { margin:8px 0 12px } .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px }
+  .grid span { display:block; color:var(--muted); font-size:12px } .grid b { font-weight:600; font-variant-numeric:tabular-nums }
+  .spark { color:var(--accent); margin-top:12px; max-width:100% } .meta { color:var(--muted); font-size:12px; margin:8px 0 0 }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; text-transform:uppercase; border:1px solid currentColor; white-space:nowrap }
+  .borrow { color:var(--borrow) } .repay { color:var(--repay) } .redeem { color:var(--redeem) } .extend { color:var(--extend) } .hold, .let_expire { color:var(--hold) }
+  .table { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px }
+  table { width:100%; border-collapse:collapse; font-size:14px } th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top }
+  th { color:var(--muted); font-weight:500; font-size:12px } td small { color:var(--muted) } summary { cursor:pointer } ul { margin:6px 0 0; padding-left:18px; color:var(--muted) }
+  footer { margin-top:24px; color:var(--muted); font-size:13px }
+</style></head>
+<body><main>
+  <h1>BATS Floor Guard</h1>
+  <p class="lede">An agent that doesn't panic-sell. When CoinGecko shows a token dumping, it borrows SOL against the token's BATS floor (no liquidation, no interest) instead of selling, repays when the price recovers, and redeems at the floor when the market drops below it. 2 checks logged, 1 actions.</p>
+  <div class="cards"><section class="card">
+      <header><h2>4Pbc (devnet vault) · market: POPCAT</h2><span class="pill hold">hold</span></header>
+      <p class="summary">Market is calm: holding</p>
+      <div class="grid">
+        <div><span>CoinGecko price</span><b>$0.02431</b></div>
+        <div><span>1h / 24h</span><b>+0.3% / -0.5%</b></div>
+        <div><span>Liquidity</span><b>$4,091,716</b></div>
+        <div><span>BATS floor</span><b>0.000000000019 SOL</b></div>
+        <div><span>Wallet</span><b>0.01 SOL · 200,000,000 tokens</b></div>
+        <div><span>Loan</span><b>none</b></div>
+      </div>
+      
+      <p class="meta">Market reference (paper run): <code>7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr</code> · paper on devnet · <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a></p>
+    </section>
+<section class="card">
+      <header><h2>GRAD (devnet vault + pool) · market: worst trending dump</h2><span class="pill borrow">borrow</span></header>
+      <p class="summary">CoinGecko shows a dump (24h -67.9%): borrow against 200000000 tokens instead of selling</p>
+      <div class="grid">
+        <div><span>CoinGecko price</span><b>$0.000413</b></div>
+        <div><span>1h / 24h</span><b>+0.9% / -67.9%</b></div>
+        <div><span>Liquidity</span><b>$78,824</b></div>
+        <div><span>BATS floor</span><b>0.000000000001 SOL</b></div>
+        <div><span>Wallet</span><b>0.01 SOL · 400,000,000 tokens</b></div>
+        <div><span>Loan</span><b>none</b></div>
+      </div>
+      
+      <p class="meta">Market reference (paper run): <code>3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump</code> · paper on devnet · <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a></p>
+    </section></div>
+  <h2>Every decision</h2>
+  <div class="table"><table><thead><tr><th>Time (UTC)</th><th>Token</th><th>Action</th><th>CoinGecko market</th><th>Why</th><th>Result</th></tr></thead><tbody><tr>
+      <td>2026-12-13 20:50:35</td><td>GRAD (devnet vault + pool) · market: worst trending dump</td>
+      <td><span class="pill borrow">borrow</span></td>
+      <td>$0.000413<br><small>1h +0.9% · 24h -67.9%</small></td>
+      <td><details><summary>CoinGecko shows a dump (24h -67.9%): borrow against 200000000 tokens instead of selling</summary><ul><li>CoinGecko price moves: 1h +0.9%, 24h -67.9% (triggers -12% / -25%)</li><li>borrowing pays 0.000159352 SOL now with no liquidation and no interest, and keeps all upside on the 200000000 tokens</li><li>hourly volatility is 14.98%: a rebound is plausible, so keeping the tokens has value</li></ul></details></td>
+      <td>paper: received 0.000159351 SOL from the pool, owe 0.000162603 SOL</td>
+    </tr>
+<tr>
+      <td>2026-12-13 20:50:32</td><td>4Pbc (devnet vault) · market: POPCAT</td>
+      <td><span class="pill hold">hold</span></td>
+      <td>$0.02431<br><small>1h +0.3% · 24h -0.5%</small></td>
+      <td><details><summary>Market is calm: holding</summary><ul><li>CoinGecko price moves: 1h +0.3%, 24h -0.5% (borrow triggers -12% / -25%)</li></ul></details></td>
+      <td>no transaction</td>
+    </tr></tbody></table></div>
+  <footer>Market and on-chain data: <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a>. Floors, loans and quotes: the BATS program on Solana. Generated 2026-12-13T20:50:37.666Z.</footer>
+</main></body></html>

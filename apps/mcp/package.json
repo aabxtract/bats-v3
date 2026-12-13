@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@bats/agent": "workspace:*",
+    "@bats/gecko": "workspace:*",
+    "@bats/guard": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@solana/kit": "^8.6.0",
     "zod": "^4.6.7"
