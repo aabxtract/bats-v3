@@ -1,0 +1,11 @@
+{
+  "name": "@bats/gecko",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Small CoinGecko API client for the market and on-chain (GeckoTerminal) data BATS agents use.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "node --no-warnings --test test/*.test.ts"
+  }
+}

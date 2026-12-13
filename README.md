@@ -1,5 +1,13 @@
 # BATS v3 — a SOL floor for any Solana token
 
+> **Long Tail hackathon (CoinGecko API × Superteam), AI Agents track: [BATS Floor Guard](apps/guard/README.md).**
+> An agent that reads CoinGecko market data and borrows against a token's BATS floor instead of panic-selling, repays on
+> recovery, and redeems when the market drops below the floor. Built from 1 Dec 2026 in `apps/guard`, `packages/gecko`
+> and new MCP tools in `apps/mcp`. Setup, "How CoinGecko API is used" and "How Solana is used" are in
+> [apps/guard/README.md](apps/guard/README.md).
+>
+> Market data: [Data by CoinGecko API](https://www.coingecko.com/en/api?utm_source=bats&utm_medium=referral) · On-chain data provided by GeckoTerminal.
+
 | Part | Path | Status |
 | --- | --- | --- |
 | Floor program (Pinocchio) | `programs/floor` | Deployed on devnet: `DX4BjWYzK8mthqrsGSvvfiSGoZFweinEPQC23ykYQqe2` |

@@ -1,4 +1,4 @@
 {
   "compilerOptions": { "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext", "strict": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true, "types": ["node"] },
-  "include": ["src", "../../packages/agent/src"]
+  "include": ["src", "../../packages/agent/src", "../../packages/gecko/src", "../guard/src"]
 }

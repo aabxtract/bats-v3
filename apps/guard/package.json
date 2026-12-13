@@ -1,0 +1,25 @@
+{
+  "name": "@bats/guard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BATS Floor Guard: an agent that borrows against a token's floor instead of panic-selling, driven by CoinGecko market data.",
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "bats-guard": "./src/cli.ts" },
+  "scripts": {
+    "guard": "node --no-warnings --env-file-if-exists=../../.env src/cli.ts",
+    "scout": "node --no-warnings --env-file-if-exists=../../.env src/cli.ts scout",
+    "watch": "node --no-warnings --env-file-if-exists=../../.env src/cli.ts watch",
+    "report": "node --no-warnings src/cli.ts report",
+    "test": "node --no-warnings --env-file-if-exists=../../.env --test test/*.test.ts",
+    "test:unit": "node --no-warnings --test test/policy.test.ts"
+  },
+  "dependencies": {
+    "@bats/agent": "workspace:*",
+    "@bats/gecko": "workspace:*",
+    "@solana/kit": "^8.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}
