@@ -34,7 +34,8 @@ export async function POST(req: Request) {
   } catch {
     return bad(400, "creator is not a valid address");
   }
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "local";
+  // cf-connecting-ip is set by Cloudflare and can't be spoofed; x-forwarded-for can be sent by the caller.
+  const ip = req.headers.get("cf-connecting-ip") ?? "local";
   if (!allow(`ip:${ip}`, 10, 3_600_000) || !allow(`c:${creator.toBase58()}`, 5, 86_400_000)) return bad(429, "Launch limit reached; try again later");
 
   const name = String(body.name ?? "").trim();
