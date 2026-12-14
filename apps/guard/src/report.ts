@@ -81,7 +81,7 @@ export function renderReport(log: LogEntry[]): string {
 </style></head>
 <body><main>
   <h1>BATS Floor Guard</h1>
-  <p class="lede">An agent that doesn't panic-sell. When CoinGecko shows a token dumping, it borrows SOL against the token's BATS floor (no liquidation, no interest) instead of selling, repays when the price recovers, and redeems at the floor when the market drops below it. ${log.length} checks logged, ${acts} actions.</p>
+  <p class="lede">An agent that doesn't panic-sell. When CoinGecko shows a token dumping, it borrows SOL against the token's BATS floor (no liquidation, no interest) instead of selling, repays when the price recovers, and redeems at the floor when the market drops below it. ${log.length} check${log.length === 1 ? "" : "s"} logged, ${acts} action${acts === 1 ? "" : "s"}.</p>
   <div class="cards">${cards || "<p>No decisions logged yet. Run <code>pnpm guard watch --once</code>.</p>"}</div>
   <h2>Every decision</h2>
   <div class="table"><table><thead><tr><th>Time (UTC)</th><th>Token</th><th>Action</th><th>CoinGecko market</th><th>Why</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
