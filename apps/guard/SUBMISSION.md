@@ -48,8 +48,8 @@ execution, decision log, HTML report, scout, CLI, tests), four MCP tools (`bats_
 - [x] README: setup steps, `.env.example` with no real keys, "How Coingecko API is used", "How Solana is used", what was built from 1 Dec
 - [x] CoinGecko attribution wherever the data is shown (CLI, MCP results, HTML report)
 - [x] No keys in the repo (`.env*` gitignored, pre-commit hook)
-- [ ] Repo public
-- [ ] 2-4 screenshots or GIFs in `apps/guard/README.md`
+- [x] Repo public (14 Dec; history and Actions logs scanned for keys first: clean)
+- [x] 3 screenshots in `apps/guard/README.md` (`apps/guard/docs/`)
 - [ ] Demo video, 3 minutes or less
 - [ ] Submitted on Superteam Earn before 15 Dec 2026, 23:59 UTC
 - [ ] This project entered in one track only (AI Agents)

@@ -16,7 +16,7 @@ It ships three ways:
 | MCP tools | `bats_market`, `bats_advise`, `bats_scout`, `bats_redeem` added to the BATS MCP server, so Claude, Cursor or any MCP client can do the same | `apps/mcp` |
 | Scout | Trending long-tail Solana tokens on CoinGecko that can get a BATS floor today, with mainnet mint checks and what a floor would cost | `apps/guard scout` |
 
-> Demo video: _add link_ · Screenshots: _see below_ · Submission notes: [SUBMISSION.md](SUBMISSION.md)
+> Demo video: _add link_ · [Screenshots](#screenshots) · Submission notes: [SUBMISSION.md](SUBMISSION.md)
 
 ## Run it (about 2 minutes)
 
@@ -179,7 +179,21 @@ BATS itself (floor program, SDK, web app, keeper, indexer and the original MCP s
 
 ## Screenshots
 
-_Add 2-4: `pnpm scout` output, a `pnpm watch` pass with a borrow decision, `data/report.html`, an MCP chat using `bats_advise`._
+All from real runs (CoinGecko API, Solana mainnet mint checks, BATS devnet vaults), 13-14 Dec 2026.
+
+**The guard borrows instead of selling into a dump.** BEAT fell 67.9% in 24h on CoinGecko; the guard borrowed against
+GRAD's floor from its devnet lending pool. Next morning it keeps holding the loan: price is -10.7% since the borrow, and
+it repays at +20%.
+
+![pnpm watch: borrow on a CoinGecko-detected dump, then hold the open loan](docs/watch.png)
+
+**The decision report** (`data/report.html`): latest call per token, and every decision with the CoinGecko numbers behind it.
+
+![Floor Guard report](docs/report.png)
+
+**Scout:** trending long-tail Solana tokens on CoinGecko, mints checked on mainnet, and what a floor would cost.
+
+![pnpm scout: trending tokens that can get a BATS floor](docs/scout.png)
 
 ## Safety
 

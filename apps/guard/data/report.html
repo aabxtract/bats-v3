@@ -24,37 +24,51 @@
 </style></head>
 <body><main>
   <h1>BATS Floor Guard</h1>
-  <p class="lede">An agent that doesn't panic-sell. When CoinGecko shows a token dumping, it borrows SOL against the token's BATS floor (no liquidation, no interest) instead of selling, repays when the price recovers, and redeems at the floor when the market drops below it. 2 checks logged, 1 actions.</p>
+  <p class="lede">An agent that doesn't panic-sell. When CoinGecko shows a token dumping, it borrows SOL against the token's BATS floor (no liquidation, no interest) instead of selling, repays when the price recovers, and redeems at the floor when the market drops below it. 4 checks logged, 1 action.</p>
   <div class="cards"><section class="card">
       <header><h2>4Pbc (devnet vault) · market: POPCAT</h2><span class="pill hold">hold</span></header>
       <p class="summary">Market is calm: holding</p>
       <div class="grid">
-        <div><span>CoinGecko price</span><b>$0.02431</b></div>
-        <div><span>1h / 24h</span><b>+0.3% / -0.5%</b></div>
-        <div><span>Liquidity</span><b>$4,091,716</b></div>
-        <div><span>BATS floor</span><b>0.000000000019 SOL</b></div>
-        <div><span>Wallet</span><b>0.01 SOL · 200,000,000 tokens</b></div>
+        <div><span>CoinGecko price</span><b>$0.02451</b></div>
+        <div><span>1h / 24h</span><b>-0.4% / -0.2%</b></div>
+        <div><span>Liquidity</span><b>$4,102,870</b></div>
+        <div><span>BATS floor</span><b>1.89e-11 SOL</b></div>
+        <div><span>Wallet</span><b>0.01016 SOL · 200,000,000 tokens</b></div>
         <div><span>Loan</span><b>none</b></div>
       </div>
-      
+      <svg class="spark" viewBox="0 0 160 36" width="160" height="36" aria-label="CoinGecko price over the logged checks"><polyline points="0.0,34.0 160.0,2.0" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       <p class="meta">Market reference (paper run): <code>7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr</code> · paper on devnet · <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a></p>
     </section>
 <section class="card">
-      <header><h2>GRAD (devnet vault + pool) · market: worst trending dump</h2><span class="pill borrow">borrow</span></header>
-      <p class="summary">CoinGecko shows a dump (24h -67.9%): borrow against 200000000 tokens instead of selling</p>
+      <header><h2>GRAD (devnet vault + pool) · market: worst trending dump</h2><span class="pill hold">hold</span></header>
+      <p class="summary">Loan open; nothing to do yet</p>
       <div class="grid">
-        <div><span>CoinGecko price</span><b>$0.000413</b></div>
-        <div><span>1h / 24h</span><b>+0.9% / -67.9%</b></div>
-        <div><span>Liquidity</span><b>$78,824</b></div>
-        <div><span>BATS floor</span><b>0.000000000001 SOL</b></div>
-        <div><span>Wallet</span><b>0.01 SOL · 400,000,000 tokens</b></div>
-        <div><span>Loan</span><b>none</b></div>
+        <div><span>CoinGecko price</span><b>$0.0003688</b></div>
+        <div><span>1h / 24h</span><b>+8.6% / -75.9%</b></div>
+        <div><span>Liquidity</span><b>$47,750</b></div>
+        <div><span>BATS floor</span><b>9.03e-13 SOL</b></div>
+        <div><span>Wallet</span><b>0.01016 SOL · 200,000,000 tokens</b></div>
+        <div><span>Loan</span><b>0.0001626 SOL owed</b></div>
       </div>
-      
+      <svg class="spark" viewBox="0 0 160 36" width="160" height="36" aria-label="CoinGecko price over the logged checks"><polyline points="0.0,2.0 160.0,34.0" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       <p class="meta">Market reference (paper run): <code>3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump</code> · paper on devnet · <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a></p>
     </section></div>
   <h2>Every decision</h2>
   <div class="table"><table><thead><tr><th>Time (UTC)</th><th>Token</th><th>Action</th><th>CoinGecko market</th><th>Why</th><th>Result</th></tr></thead><tbody><tr>
+      <td>2026-12-14 07:31:31</td><td>GRAD (devnet vault + pool) · market: worst trending dump</td>
+      <td><span class="pill hold">hold</span></td>
+      <td>$0.0003688<br><small>1h +8.6% · 24h -75.9%</small></td>
+      <td><details><summary>Loan open; nothing to do yet</summary><ul><li>157.3h until expiry; price change since borrow -10.7% (repay at +20%)</li></ul></details></td>
+      <td>no transaction</td>
+    </tr>
+<tr>
+      <td>2026-12-14 07:31:25</td><td>4Pbc (devnet vault) · market: POPCAT</td>
+      <td><span class="pill hold">hold</span></td>
+      <td>$0.02451<br><small>1h -0.4% · 24h -0.2%</small></td>
+      <td><details><summary>Market is calm: holding</summary><ul><li>CoinGecko price moves: 1h -0.4%, 24h -0.2% (borrow triggers -12% / -25%)</li></ul></details></td>
+      <td>no transaction</td>
+    </tr>
+<tr>
       <td>2026-12-13 20:50:35</td><td>GRAD (devnet vault + pool) · market: worst trending dump</td>
       <td><span class="pill borrow">borrow</span></td>
       <td>$0.000413<br><small>1h +0.9% · 24h -67.9%</small></td>
@@ -68,5 +82,5 @@
       <td><details><summary>Market is calm: holding</summary><ul><li>CoinGecko price moves: 1h +0.3%, 24h -0.5% (borrow triggers -12% / -25%)</li></ul></details></td>
       <td>no transaction</td>
     </tr></tbody></table></div>
-  <footer>Market and on-chain data: <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a>. Floors, loans and quotes: the BATS program on Solana. Generated 2026-12-13T20:50:37.666Z.</footer>
+  <footer>Market and on-chain data: <a href="https://www.coingecko.com/en/api?utm_source=bats&amp;utm_medium=referral">Data by CoinGecko API · On-chain data provided by GeckoTerminal</a>. Floors, loans and quotes: the BATS program on Solana. Generated 2026-12-14T07:32:33.147Z.</footer>
 </main></body></html>
